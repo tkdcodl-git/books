@@ -21,7 +21,7 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
   const [rows, setRows] = useState<Row[]>([]), [toc, setToc] = useState(false), raw = form?.toc_raw ?? ''
   useEffect(() => { setRows(rowsOf(raw)); setToc(false) }, [raw])
   const register = useBooks((s) => s.register)
-  // 그리기 전에 비워야 검색칸이 처음부터 보여 키보드를 이어받는다
+  // 그리기 전에 비워야 검색칸이 처음부터 보여 키보드가 함께 열린다
   const [was, setWas] = useState(open)
   if (was !== open) { setWas(open); if (open) { setForm(null); setReading(newReading()); setMore(false); setErr('') } }
 
@@ -40,7 +40,7 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
     finally { setBusy(false) }
   }
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} title="책 추가" focus={ADD_BOX}
+    <Sheet open={open} onClose={onClose} locked={busy} title="책 추가"
       footer={form && <><Button onClick={() => { setForm(null); setErr('') }} disabled={busy}><ChevronLeft className="size-4" aria-hidden />다시 찾기</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
       {/* 검색 결과는 '다시 찾기' 로 돌아올 수 있게 남겨 둔다 */}
       <div hidden={!!form}><Finder active={open} onPick={(f, manual) => { setForm(f); setMore(manual); setErr('') }} /></div>

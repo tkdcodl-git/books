@@ -8,10 +8,11 @@ const taken = (el: Element | null, root: Element) => {
   return false
 }
 
-/** 손가락으로 좌우로 밀어 옆 화면으로 간다. to = [왼쪽 화면, 오른쪽 화면], 없으면 살짝만 끌린다. null 이면 끈다 */
-export function useSwipe(ref: RefObject<HTMLElement | null>, to: readonly [string | undefined, string | undefined] | null) {
-  const now = useRef(to)
-  now.current = to
+/** 손가락으로 좌우로 밀어 옆 화면으로 간다. to = [왼쪽 화면, 오른쪽 화면], 없으면 살짝만 끌린다. null 이면 끈다.
+ *  at 에 적은 주소는 손을 떼는 순간 바로 부른다(키보드를 열 화면) */
+export function useSwipe(ref: RefObject<HTMLElement | null>, to: readonly [string | undefined, string | undefined] | null, at: Record<string, () => void> = {}) {
+  const now = useRef(to), jump = useRef(at)
+  now.current = to; jump.current = at
   useEffect(() => {
     const el = ref.current!
     let start: { x: number; y: number; t: number } | null = null, on = false, dx = 0, busy = false
@@ -38,13 +39,15 @@ export function useSwipe(ref: RefObject<HTMLElement | null>, to: readonly [strin
     }
     const up = async (e: TouchEvent) => {
       if (!start || !on) { start = null; return }
-      const side = dx > 0 ? 0 : 1, next = now.current?.[side], fast = Math.abs(dx) / Math.max(1, e.timeStamp - start.t) > 0.4 && Math.abs(dx) > 40, at = `translateX(${dx}px)`
+      const side = dx > 0 ? 0 : 1, next = now.current?.[side], fast = Math.abs(dx) / Math.max(1, e.timeStamp - start.t) > 0.4 && Math.abs(dx) > 40, spot = `translateX(${dx}px)`
       const pass = e.type === 'touchend' && next && (fast || Math.abs(dx) > innerWidth * 0.3)
       clear()
-      if (!pass) { void slide(at, 'none', 220); return }
+      if (!pass) { void slide(spot, 'none', 220); return }
+      // 입력칸을 잡은 채 화면을 옆에서 밀어 오면 아이폰이 따라 스크롤하므로 서서히 나타나게만 한다
+      if (jump.current[next]) { jump.current[next](); el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: calm.matches ? 1 : 200 }); return }
       busy = true
       const sign = side ? -1 : 1
-      await slide(at, `translateX(${sign * 100}%)`, 130)
+      await slide(spot, `translateX(${sign * 100}%)`, 130)
       addEventListener('hashchange', () => requestAnimationFrame(() => { void slide(`translateX(${-sign * 60}%)`, 'none', 240); busy = false }), { once: true })
       go(next)
     }
