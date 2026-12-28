@@ -8,12 +8,13 @@
   --color-surface: #1B2025;
   --color-card: #252A2E;
   --color-pop: #2B3135;
-  --color-tab: #39483E;
+  --color-tab: #3E2823;
   --color-fg: #E8ECEF;
   --color-dim: #8E979E;
   --color-line: rgb(255 255 255 / 0.08);
-  --color-up: #92BF88;
-  --color-down: #E3808D;
+  --color-up: #F0714F;
+  --color-down: #F59BB4;
+  --color-danger: #BE2F55;
   --color-blue: #849CC0;
   --color-gold: #E4CC90;
   --radius-field: 18px;

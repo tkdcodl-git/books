@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn'
 import { STATUS, type Status } from '@/lib/types'
 
 const KIND = {
-  primary: 'bg-up text-bg', secondary: 'bg-white/10 text-fg', danger: 'bg-down text-bg', dangerText: 'bg-white/10 text-down',
+  primary: 'bg-up text-bg', secondary: 'bg-white/10 text-fg', danger: 'bg-danger text-white', dangerText: 'bg-white/10 text-down',
 }
 export function Button({ kind = 'secondary', small, busy, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: keyof typeof KIND; small?: boolean; busy?: boolean }) {
   return (
