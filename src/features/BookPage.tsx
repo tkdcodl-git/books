@@ -9,6 +9,7 @@ import { period } from '@/lib/dates'
 import { back } from '@/lib/route'
 import type { Book, BookText, Reading } from '@/lib/types'
 import { BookFields, bookOf, formOf, type BookForm } from './BookFields'
+import { OutlineTab } from './Outline'
 import { editReading, newReading, ReadingFields, readingOf, type ReadingForm } from './ReadingFields'
 
 const TABS = [['about', '책소개'], ['toc', '목차·요약'], ['log', '독서 이력']] as const
@@ -45,7 +46,7 @@ export function BookPage({ id }: { id: string }) {
       </div>
       <Chips label="책 상세" value={tab} options={TABS} onChange={setTab} />
       {tab === 'about' && <Card>{ready((t) => t.description ? <p className="text-[15px] leading-7 whitespace-pre-line">{t.description}</p> : <Empty title="책소개가 없어요" action={<Button small onClick={() => setEdit(true)}>책소개 입력</Button>} />)}</Card>}
-      {tab === 'toc' && <Card>{ready((t) => t.toc_raw ? <p className="text-[15px] leading-7 whitespace-pre-line">{t.toc_raw}</p> : <Empty title="목차가 없어요" action={<Button small onClick={() => setEdit(true)}>목차 붙여넣기</Button>}>서점이나 책의 목차를 복사해 붙여넣으세요.</Empty>)}</Card>}
+      {tab === 'toc' && ready((t) => <OutlineTab book={book} raw={t.toc_raw} onRaw={(toc_raw) => setText({ ...t, toc_raw: toc_raw.trim() ? toc_raw : null })} />)}
       {tab === 'log' && <Log book={book} />}
       {book.source_url && <Source href={book.source_url} />}
       {text && text !== 'error' && <EditBook open={edit} book={book} text={text} onClose={() => setEdit(false)} onSaved={setText} />}

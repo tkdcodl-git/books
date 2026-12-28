@@ -26,7 +26,7 @@ export function Feedback() {
           <AlertDialog.Content className="dialog fixed z-[60] p-5 outline-none">
             <AlertDialog.Title className="text-[17px] font-semibold">{a.q}</AlertDialog.Title>
             <AlertDialog.Description className="mt-1.5 text-[13px] leading-5 text-dim">{a.sub}</AlertDialog.Description>
-            <div className="mt-5 flex gap-2 *:flex-1"><Button onClick={() => end(false)}>취소</Button><Button kind="danger" onClick={() => end(true)}>{a.ok}</Button></div>
+            <div className="mt-5 flex gap-2 *:flex-1"><Button onClick={() => end(false)}>취소</Button><Button kind={a.ok === '저장' ? 'primary' : 'danger'} onClick={() => end(true)}>{a.ok}</Button></div>
           </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog.Root>

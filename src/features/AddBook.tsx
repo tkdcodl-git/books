@@ -5,16 +5,20 @@ import { toast } from '@/components/feedback'
 import { Sheet } from '@/components/Sheet'
 import { Bone, Button, Cover, Empty, Input, Problem, Source, Spinner } from '@/components/ui'
 import { lookupBook, say, searchBooks } from '@/data/client'
+import { saveChapters } from '@/data/outline'
 import { useBooks } from '@/data/store'
 import { cn } from '@/lib/cn'
 import { go } from '@/lib/route'
 import type { Hit } from '@/lib/types'
 import { BookFields, bookOf, emptyBook, formOf, type BookForm } from './BookFields'
+import { countText, rowsOf, TocEditor, toSave, type Row } from './Toc'
 import { newReading, ReadingFields, readingOf, type ReadingForm } from './ReadingFields'
 
 export function AddBook({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [form, setForm] = useState<BookForm | null>(null), [reading, setReading] = useState<ReadingForm>(newReading), [more, setMore] = useState(false)
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const [rows, setRows] = useState<Row[]>([]), [toc, setToc] = useState(false), raw = form?.toc_raw ?? ''
+  useEffect(() => { setRows(rowsOf(raw)); setToc(false) }, [raw])
   const register = useBooks((s) => s.register)
   useEffect(() => { if (open) { setForm(null); setReading(newReading()); setMore(false); setErr('') } }, [open])
 
@@ -23,11 +27,15 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
     if (typeof b === 'string') { setErr(b); setMore(true); return }
     if (typeof r === 'string') { setErr(r); return }
     setBusy(true); setErr('')
-    try { const id = await register(b, r); onClose(); toast('서재에 추가했어요'); go(`#/book/${id}`) }
+    try { 
+      const id = await register(b, r), list = toSave(rows)
+      // 책은 이미 저장됐다. 장 목록만 실패하면 책 상세에서 다시 만들 수 있다
+      const ok = !list.length || (await saveChapters(id, list).then(() => true, (e) => { console.error(e); return false }))
+      onClose(); toast(ok ? '서재에 추가했어요' : '책은 추가했어요. 장 목록은 목차·요약에서 만들어 주세요'); go(`#/book/${id}`)
+    }
     catch (e) { setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')) }
     finally { setBusy(false) }
   }
-  const lines = form?.toc_raw.split('\n').filter((l) => l.trim()).length ?? 0
   return (
     <Sheet open={open} onClose={onClose} locked={busy} title="책 추가"
       footer={form && <><Button onClick={() => { setForm(null); setErr('') }} disabled={busy}><ChevronLeft className="size-4" aria-hidden />다시 찾기</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
@@ -41,11 +49,15 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
               <p className="text-[15px] leading-5 font-semibold">{form.title || '제목 없음'}</p>
               <p className="mt-1 text-xs leading-4 text-dim">{[form.author, form.publisher, form.published_year].filter(Boolean).join(' · ')}</p>
               <p className="mt-1 text-xs leading-4 text-dim">{[form.genre, form.page_count && `${form.page_count}쪽`].filter(Boolean).join(' · ')}</p>
-              <p className={cn('mt-1 text-xs font-semibold', lines ? 'text-up' : 'text-gold')}>{lines ? `목차 ${lines}줄` : '목차가 없어요. 아래 책 정보에서 붙여넣을 수 있어요'}</p>
+              {!rows.length && <p className="mt-1 text-xs font-semibold text-gold">목차가 없어요. 아래 책 정보에서 붙여넣을 수 있어요</p>}
             </div>
           </div>
           <ReadingFields form={reading} onChange={(f) => { setReading(f); setErr('') }} review={false} />
           <Problem>{err}</Problem>
+          {rows.length > 0 && <div>
+            <button type="button" aria-expanded={toc} onClick={() => setToc(!toc)} className="flex h-11 w-full items-center justify-between border-t text-[13px] font-semibold text-dim"><span>목차 <span className="ml-1 text-up">{countText(rows)}</span></span><ChevronDown className={cn('size-4 transition-transform', toc && 'rotate-180')} aria-hidden /></button>
+            {toc && <TocEditor rows={rows} onChange={setRows} />}
+          </div>}
           <button type="button" aria-expanded={more} onClick={() => setMore(!more)} className="flex h-11 w-full items-center justify-between border-t text-[13px] font-semibold text-dim">책 정보 확인·수정<ChevronDown className={cn('size-4 transition-transform', more && 'rotate-180')} aria-hidden /></button>
           {more && <BookFields form={form} onChange={(f) => { setForm(f); setErr('') }} />}
           {form.source_url && <Source href={form.source_url} />}

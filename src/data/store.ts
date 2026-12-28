@@ -7,10 +7,12 @@ import { db, UserError } from './client'
 const LIGHT = 'id,isbn13,title,author,publisher,genre,published_year,page_count,cover_url,source_url,created_at'
 const READ = 'id,book_id,status,started_on,started_precision,finished_on,finished_precision,rating,review,created_at'
 
-const fail = (e: PostgrestError): never => {
+export const fail = (e: PostgrestError): never => {
   if (e.code === '23505') throw new UserError('이미 서재에 있는 책이에요.')
   if (e.code === '42501') throw new UserError('이 기기는 잠겨 있어요. 새로고침하고 비밀번호를 입력해 주세요.')
   if (e.code === '23514') throw new UserError('입력한 값을 확인해 주세요.')
+  if (e.code === 'BK409') throw new UserError('그사이 다른 곳에서 요약이 바뀌었어요. 창을 닫고 다시 시도해 주세요.')
+  if (e.code === 'BK404') throw new UserError('서재에 없는 책이에요.')
   throw new Error(e.message)
 }
 /** 한 번에 1,000행까지만 오므로 끝까지 이어 받는다 */

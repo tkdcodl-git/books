@@ -3,6 +3,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { BookDraft, Hit } from '@/lib/types'
 
 const KEY = 'books.deviceKey'
+/** 아직 저장되지 않은 장 요약의 임시 보관 자리(이 기기에만) */
+export const DRAFT = 'books.draft.'
 export const configured = !!(__SUPABASE_URL__ && __SUPABASE_KEY__)
 const readKey = () => { try { return localStorage.getItem(KEY) ?? '' } catch { return '' } }
 
@@ -12,7 +14,7 @@ export function db(): SupabaseClient {
   return (sb ??= createClient(__SUPABASE_URL__, __SUPABASE_KEY__, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: key ? { 'x-books-key': key } : {} } }))
 }
 export function setKey(key: string | null) {
-  if (key) localStorage.setItem(KEY, key); else localStorage.removeItem(KEY)
+  if (key) localStorage.setItem(KEY, key); else { localStorage.removeItem(KEY); for (const k of Object.keys(localStorage)) if (k.startsWith(DRAFT)) localStorage.removeItem(k) }
   sb = null
 }
 

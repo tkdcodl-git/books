@@ -18,3 +18,9 @@ export interface ReadingDraft {
 }
 export type Reading = ReadingDraft & { id: string; book_id: string; created_at: string }
 export interface Hit { id: string; isbn13: string | null; title: string; author: string | null; publisher: string | null; published_year: number | null; cover_url: string | null }
+
+export type Origin = 'paste' | 'ai' | 'manual'
+export const ORIGIN: Record<Origin, string> = { paste: '붙여넣기', ai: 'AI', manual: '직접 작성' }
+export interface Chapter { id: string; level: number; title: string; summary: string | null; summary_source: Origin | null; updated_at: string }
+/** 한 책의 목차·요약 전체. unsorted = 어느 장인지 정하지 못한 글 */
+export interface Outline { chapters: Chapter[]; unsorted: { id: string; content: string }[]; oneLine: string | null; points: string[] }
