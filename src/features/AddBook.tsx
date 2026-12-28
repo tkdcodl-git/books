@@ -1,21 +1,23 @@
 // 책 추가 — 검색 → 고르기 → 읽은 시기만 넣고 저장
-import { ChevronDown, ChevronLeft, Search, SearchX } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ChevronDown, ChevronLeft, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { toast } from '@/components/feedback'
 import { Sheet } from '@/components/Sheet'
-import { Bone, Button, Cover, Empty, Input, Problem, Source, Spinner } from '@/components/ui'
-import { lookupBook, say, searchBooks } from '@/data/client'
+import { Button, Cover, Input, Problem, Source } from '@/components/ui'
+import { say } from '@/data/client'
 import { saveChapters } from '@/data/outline'
 import { useBooks } from '@/data/store'
 import { cn } from '@/lib/cn'
 import { go } from '@/lib/route'
-import type { Hit } from '@/lib/types'
-import { BookFields, bookOf, emptyBook, formOf, type BookForm } from './BookFields'
+import { BookFields, bookOf, emptyBook, type BookForm } from './BookFields'
+import { Hits } from './Hits'
 import { countText, rowsOf, TocEditor, toSave, type Row } from './Toc'
 import { newReading, ReadingFields, readingOf, type ReadingForm } from './ReadingFields'
 
 export const ADD_BOX = 'add-box'
-export function AddBook({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** 검색 탭에서 이미 고른 책. manual 이면 직접 입력 */
+export interface Picked { form: BookForm; manual: boolean }
+export function AddBook({ open, picked, onClose }: { open: boolean; picked: Picked | null; onClose: () => void }) {
   const [form, setForm] = useState<BookForm | null>(null), [reading, setReading] = useState<ReadingForm>(newReading), [more, setMore] = useState(false)
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const [rows, setRows] = useState<Row[]>([]), [toc, setToc] = useState(false), raw = form?.toc_raw ?? ''
@@ -23,7 +25,7 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
   const register = useBooks((s) => s.register)
   // 그리기 전에 비워야 검색칸이 처음부터 보여 키보드가 함께 열린다
   const [was, setWas] = useState(open)
-  if (was !== open) { setWas(open); if (open) { setForm(null); setReading(newReading()); setMore(false); setErr('') } }
+  if (was !== open) { setWas(open); if (open) { setForm(picked?.form ?? null); setReading(newReading()); setMore(picked?.manual ?? false); setErr('') } }
 
   const save = async () => {
     const b = bookOf(form!), r = readingOf(reading)
@@ -41,7 +43,7 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
   }
   return (
     <Sheet open={open} onClose={onClose} locked={busy} title="책 추가"
-      footer={form && <><Button onClick={() => { setForm(null); setErr('') }} disabled={busy}><ChevronLeft className="size-4" aria-hidden />다시 찾기</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
+      footer={form && <>{picked ? <Button onClick={onClose} disabled={busy}>취소</Button> : <Button onClick={() => { setForm(null); setErr('') }} disabled={busy}><ChevronLeft className="size-4" aria-hidden />다시 찾기</Button>}<Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
       {/* 검색 결과는 '다시 찾기' 로 돌아올 수 있게 남겨 둔다 */}
       <div hidden={!!form}><Finder active={open} onPick={(f, manual) => { setForm(f); setMore(manual); setErr('') }} /></div>
       {form && (
@@ -71,53 +73,17 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
 }
 
 function Finder({ active, onPick }: { active: boolean; onPick: (f: BookForm, manual: boolean) => void }) {
-  const [q, setQ] = useState(''), [hits, setHits] = useState<Hit[] | null>(null), [last, setLast] = useState({ q: '', page: 1, more: false })
-  const [busy, setBusy] = useState<'search' | 'more' | string | null>(null), [err, setErr] = useState('')
-  const job = useRef<AbortController | null>(null), books = useBooks((s) => s.books)
-  useEffect(() => { if (!active) { job.current?.abort(); setQ(''); setHits(null); setErr(''); setBusy(null) } }, [active])
-
-  const run = async <T,>(tag: string, work: (s: AbortSignal) => Promise<T>, then: (v: T) => void) => {
-    job.current?.abort()
-    const c = (job.current = new AbortController())
-    setBusy(tag); setErr('')
-    try { const v = await work(c.signal); if (!c.signal.aborted) then(v) }
-    catch (e) { if (!c.signal.aborted) setErr(say(e, '책 정보를 받지 못했어요. 잠시 뒤 다시 시도해 주세요.')) }
-    finally { if (job.current === c) setBusy(null) }
-  }
-  const search = (page: number) => {
-    const word = page === 1 ? q.trim() : last.q
-    if (!word) return
-    if (page === 1) setHits(null)
-    void run(page === 1 ? 'search' : 'more', (s) => searchBooks(word, page, s), (r) => { setHits((h) => (page === 1 ? r.items : [...(h ?? []), ...r.items.filter((x) => !h?.some((y) => y.id === x.id))])); setLast({ q: word, page, more: r.more }) })
-  }
+  const [q, setQ] = useState(''), [ask, setAsk] = useState<{ q: string } | null>(null)
+  useEffect(() => { if (!active) { setQ(''); setAsk(null) } }, [active])
   return (
     <div className="space-y-3">
-      <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); search(1) }}>
+      <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); if (q.trim()) setAsk({ q: q.trim() }) }}>
         <Input id={ADD_BOX} type="search" enterKeyHint="search" aria-label="책 검색" placeholder="제목, 저자 또는 ISBN" value={q} onChange={(e) => setQ(e.target.value)} />
         <Button type="submit" aria-label="검색" kind="primary" className="size-11 px-0" disabled={!q.trim()}><Search className="size-5" aria-hidden /></Button>
       </form>
-      <Problem>{err}</Problem>
-      {busy === 'search' && <div role="status" aria-label="검색 중">{[0, 1, 2, 3].map((i) => <div key={i} className="flex items-center gap-3 py-2.5"><Bone className="h-[66px] w-11" /><div className="flex-1 space-y-2"><Bone className="h-4 w-2/3" /><Bone className="h-3 w-1/2" /></div></div>)}</div>}
-      {hits?.length === 0 && <Empty icon={SearchX} title="검색 결과가 없어요">검색어를 줄이거나 ISBN으로 찾아보세요.</Empty>}
-      {!!hits?.length && (
-        <ul className="divide-y">
-          {hits.map((h) => {
-            const mine = h.isbn13 && books.find((b) => b.isbn13 === h.isbn13)
-            return (
-              <li key={h.id}>
-                <button type="button" disabled={busy === h.id} onClick={() => (mine ? go(`#/book/${mine.id}`) : void run(h.id, (s) => lookupBook(h, s), (b) => onPick(formOf(b), false)))} className="press flex w-full items-center gap-3 py-2.5 text-left">
-                  <Cover src={h.cover_url} title={h.title} className="w-11 rounded" />
-                  <span className="min-w-0 flex-1"><span className="line-clamp-2 text-[15px] leading-5 font-semibold">{h.title}</span><span className="mt-0.5 line-clamp-1 text-xs text-dim">{[h.author, h.publisher, h.published_year].filter(Boolean).join(' · ')}</span></span>
-                  {busy === h.id ? <Spinner /> : mine && <span className="shrink-0 text-xs font-semibold text-up">서재에 있음</span>}
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {last.more && !!hits?.length && <Button small busy={busy === 'more'} className="w-full" onClick={() => search(last.page + 1)}>더 보기</Button>}
-      {!!hits?.length && <Source />}
-      <button type="button" onClick={() => onPick({ ...emptyBook, title: hits ? last.q : q.trim() }, true)} className="h-11 w-full text-[13px] font-semibold text-up">찾는 책이 없나요? 직접 입력</button>
+      <Hits ask={ask} onPick={(f) => onPick(f, false)} />
+      <ByHand title={ask?.q ?? q.trim()} onPick={onPick} />
     </div>
   )
 }
+export const ByHand = ({ title, onPick }: { title: string; onPick: (f: BookForm, manual: boolean) => void }) => <button type="button" onClick={() => onPick({ ...emptyBook, title }, true)} className="h-11 w-full text-[13px] font-semibold text-up">찾는 책이 없나요? 직접 입력</button>
