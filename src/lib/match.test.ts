@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { requestText, splitSummary, toMarkdown, type Target } from './match'
+import { splitSummary, toMarkdown, type Target } from './match'
 
 const T: Target[] = ['1부 뿌리', '1장 땅의 시작', '2장 물의 길', '2부 줄기', '3장 하늘과 바람', '에필로그_ 다시 봄'].map((title, i) => ({ id: 'abcdef'[i], title, level: /부 /.test(title) ? 1 : 2 }))
 const ids = (raw: string, t = T) => { const s = splitSummary(raw, t); return [s.matched.map((m) => `${m.id}:${m.text}`), s.leftovers] }
@@ -38,12 +38,6 @@ describe('요약 배분', () => {
     const s = splitSummary(md, T)
     expect([s.matched, s.oneLine, s.points]).toEqual([[{ id: 'b', text: '요약 b' }, { id: 'f', text: '요약 f' }], '한 줄', ['가', '나']])
   })
-  it('메모용 요청문은 메모를 장별로 담고 준 자료만 쓰게 한다', () => {
-    const r = requestText({ title: '책', author: null }, T, [{ content: '흙은\n숨쉰다', chapter_id: 'b' }, { content: '떠도는 문장', chapter_id: null }])
-    expect(r).toContain('[1장 땅의 시작]\n- 흙은\n  숨쉰다\n\n[장을 적지 않은 메모]\n- 떠도는 문장'); expect(r).toContain('사진에 있는 내용만')
-    const none = requestText({ title: '책', author: null }, T, []); expect(none).not.toContain('제 메모와 밑줄'); expect(none).toContain('- 함께 올린 사진에')
-    expect(requestText({ title: '책', author: null }, T)).not.toContain('사진')
-  })
   it('장을 모르는 내용은 미분류로 간다', () => expect(ids('## 1장 땅의 시작\n가\n## 장을 모르는 내용\n나')).toEqual([['b:가'], ['## 장을 모르는 내용\n나']]))
-  it('요청문에 책과 목차가 담긴다', () => { const r = requestText({ title: '책', author: '나' }, T); for (const x of ['책: 책', '저자: 나', '[1부 뿌리]', '- 3장 하늘과 바람', '## 1장 땅의 시작']) expect(r).toContain(x) })
+  it('이어 쓰기 표시는 버린다', () => expect(ids('## 1장 땅의 시작\n가\n(계속)\n## 2장 물의 길\n나')[0]).toEqual(['b:가', 'c:나']))
 })

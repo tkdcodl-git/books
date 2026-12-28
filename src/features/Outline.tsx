@@ -8,7 +8,8 @@ import { Area, Bone, Button, Card, Empty, IconButton, Problem, Select, Title } f
 import { DRAFT, say } from '@/data/client'
 import { applySummaries, deleteNote, loadOutline, readChapter, saveWhole, writeSummary } from '@/data/outline'
 import { cn } from '@/lib/cn'
-import { requestText, toMarkdown } from '@/lib/match'
+import { toMarkdown } from '@/lib/match'
+import { materialText, requestText } from '@/lib/request'
 import { saveFile } from '@/lib/save'
 import { ORIGIN, type Book, type Chapter, type Outline } from '@/lib/types'
 import { Memos } from './Memos'
@@ -21,7 +22,7 @@ const copy = async (text: string, done: string) => { try { await navigator.clipb
 const seen = new WeakSet<Element>()
 const reveal = (el: HTMLLIElement | null) => { if (el && !seen.has(el)) { seen.add(el); el.scrollIntoView({ block: 'center' }) } }
 
-export function OutlineTab({ book, first, raw, onRaw }: { book: Book; /** 처음에 펼칠 장 */ first?: string; raw: string | null; onRaw: (raw: string) => void }) {
+export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /** 처음에 펼칠 장 */ first?: string; /** 책소개 */ about: string | null; raw: string | null; onRaw: (raw: string) => void }) {
   const [data, setData] = useState<Outline | 'error' | null>(null), [sheet, setSheet] = useState<'toc' | 'paste' | 'whole' | null>(null), [open, setOpen] = useState<string | null>(first ?? null), [write, setWrite] = useState(false)
   const load = useCallback(() => loadOutline(book.id).then(setData, (e) => { console.error(e); setData((d) => d ?? 'error'); toast(say(e, '목차를 불러오지 못했어요.')) }), [book.id])
   useEffect(() => { void load() }, [load])
@@ -39,7 +40,7 @@ export function OutlineTab({ book, first, raw, onRaw }: { book: Book; /** 처음
       {chapters.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
           <Button kind="primary" className="px-3" onClick={() => show('paste')}><ClipboardPaste className="size-[18px]" aria-hidden />요약 붙여넣기</Button>
-          <Button className="px-3" onClick={() => { asked(book.id); void copy(requestText(book, chapters), '요청문을 복사했어요. Claude에 붙여넣으세요') }}><ClipboardCopy className="size-[18px]" aria-hidden />요청문 복사</Button>
+          <Button className="px-3" onClick={() => { asked(book.id); void copy(requestText(book, chapters, { about, toc: raw, memos: data.memos }), '요청문을 복사했어요. Claude에 붙여넣으세요') }}><ClipboardCopy className="size-[18px]" aria-hidden />요청문 복사</Button>
         </div>
       )}
       {(data.oneLine || data.points.length > 0) ? (
@@ -66,7 +67,7 @@ export function OutlineTab({ book, first, raw, onRaw }: { book: Book; /** 처음
           </>
         )}
       </Card>
-      {chapters.length > 0 && <Memos book={book.id} data={data} reload={load} onCopy={() => { asked(book.id); void copy(requestText(book, chapters, data.memos), '요청문을 복사했어요. Claude에 붙여넣으세요') }} />}
+      {chapters.length > 0 && <Memos book={book.id} data={data} reload={load} onCopy={() => { asked(book.id); void copy(materialText(book, chapters, data.memos), '요청문을 복사했어요. Claude에 붙여넣으세요') }} />}
       <TocSheet open={sheet === 'toc'} book={book.id} raw={raw} chapters={chapters} onClose={() => setSheet(null)} onSaved={(r) => { onRaw(r); void load() }} />
       <PasteSummary open={sheet === 'paste'} book={book.id} title={book.title} outline={data} onClose={() => setSheet(null)} onSaved={load} />
       <Whole open={sheet === 'whole'} book={book.id} data={data} onClose={() => setSheet(null)} onSaved={load} />

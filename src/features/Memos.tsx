@@ -30,8 +30,8 @@ export function Memos({ book, data, reload, onCopy }: { book: string; data: Outl
           <span className="line-clamp-3 text-[13px] leading-5 whitespace-pre-line">{m.content}</span>
         </button></li>))}</ul>}
       {memos.length > 3 && <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="h-11 w-full text-[13px] font-semibold text-dim">{all ? '최근 3개만 보기' : `메모 ${memos.length}개 모두 보기`}</button>}
-      <p className="mt-1 mb-3 text-[13px] leading-5 text-dim">요청문을 Claude에 붙여넣고 책 사진이 있으면 함께 올리세요. 받은 답은 요약 붙여넣기에 넣으면 돼요.</p>
-      <Button className="w-full" onClick={onCopy}><ClipboardCopy className="size-[18px]" aria-hidden />메모·사진용 요청문 복사</Button>
+      <p className="mt-1 mb-3 text-[13px] leading-5 text-dim">{memos.length ? '메모와 함께 올린 책 사진만으로 요약을 받아요. 사진 없이 메모만으로도 돼요.' : '책 사진만으로 요약을 받아요. 요청문을 붙여넣을 때 사진을 꼭 함께 올리세요.'}</p>
+      <Button className="w-full" onClick={onCopy}><ClipboardCopy className="size-[18px]" aria-hidden />{memos.length ? '메모·사진용' : '사진용'} 요청문 복사</Button>
       <Sheet open={open} onClose={close} locked={busy} title={target ? '메모 수정' : '메모 추가'} footer={<>{target && <Button kind="dangerText" onClick={remove} disabled={busy}>삭제</Button>}<Button onClick={close} disabled={busy}>취소</Button><Button kind="primary" busy={busy} disabled={!text.trim()} onClick={save}>저장</Button></>}>
         <div className="space-y-4">
           <div><Label>장 (선택)</Label><Select name="장" value={chapter} onChange={(e) => setChapter(e.target.value)} className="truncate px-3 text-left"><option value="">장 없이 저장</option>{chapters.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</Select></div>
