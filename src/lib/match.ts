@@ -66,7 +66,7 @@ export function splitSummary(raw: string, targets: Target[]): Split {
     return top >= 0.6 ? best : -1
   }
   for (const line of raw.replace(/\r\n?/g, '\n').split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; if (/^\s*```\s*(markdown|md)?\s*$/.test(line)) continue }   // 답 전체를 코드 칸에 넣어 준 경우도 읽는다
+    if (/^\s*(```|~~~)/.test(line)) { fence = !fence; if (/^\s*`{3,}\s*(markdown|md)?\s*$/.test(line)) continue }   // 답 전체를 코드 칸에 넣어 준 경우도 읽는다
     if (/^\s*[(\[]?계속[)\]]?\s*$/.test(line)) continue   // 요청문이 시킨 '다음 답으로 이어짐' 표시
     const h = headOf(line)
     if (h) {
