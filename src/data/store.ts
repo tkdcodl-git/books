@@ -31,7 +31,7 @@ interface State {
   state: 'idle' | 'loading' | 'ready' | 'error'
   books: Book[]
   readings: Record<string, Reading[]>
-  load: () => Promise<void>
+  /** 받았으면 true */ load: () => Promise<boolean>
   register: (b: BookDraft, r: ReadingDraft) => Promise<string>
   updateBook: (id: string, b: BookDraft) => Promise<void>
   deleteBook: (id: string) => Promise<void>
@@ -52,9 +52,11 @@ export const useBooks = create<State>((set, get) => ({
     try {
       const [books, readings] = await Promise.all([all<Book>('books', LIGHT), all<Reading>('readings', READ)])
       set({ books, readings: group(readings), state: 'ready' })
+      return true
     } catch (e) {
       console.error(e)
       if (get().state !== 'ready') set({ state: 'error' })
+      return false
     }
   },
   async register(b, r) {

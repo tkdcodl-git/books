@@ -7,10 +7,12 @@ import { Text } from '@/components/Text'
 import { Area, Bone, Button, Card, Empty, IconButton, Problem, Select, Title } from '@/components/ui'
 import { DRAFT, say } from '@/data/client'
 import { applySummaries, deleteNote, loadOutline, readChapter, saveWhole, writeSummary } from '@/data/outline'
+import { cheer, land } from '@/lib/cheer'
 import { cn } from '@/lib/cn'
 import { toMarkdown } from '@/lib/match'
 import { requestText } from '@/lib/request'
 import { saveFile } from '@/lib/save'
+import { useSaving } from '@/lib/saving'
 import { ORIGIN, type Book, type Chapter, type Outline } from '@/lib/types'
 import { asked, PasteSummary } from './PasteSummary'
 import { TocSheet } from './Toc'
@@ -29,7 +31,7 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
   if (data === 'error') return <Card><Empty icon={TriangleAlert} title="목차를 불러오지 못했어요" action={<Button small onClick={() => { setData(null); void load() }}>다시 시도</Button>} /></Card>
 
   const { chapters, unsorted } = data, units = chapters.filter((c) => c.level === 2), full = chapters.filter((c) => c.summary).length
-  const patch = (c: Chapter) => setData((d) => (d && d !== 'error' ? { ...d, chapters: d.chapters.map((x) => (x.id === c.id ? c : x)) } : d))
+  const patch = (c: Chapter) => { if (c.summary && !chapters.find((x) => x.id === c.id)?.summary) setTimeout(() => cheer(c.id), 60); setData((d) => (d && d !== 'error' ? { ...d, chapters: d.chapters.map((x) => (x.id === c.id ? c : x)) } : d)) }
   const markdown = () => toMarkdown({ ...book, one_line_summary: data.oneLine, key_points: data.points }, chapters, unsorted.map((u) => u.content))
   const download = () => saveFile(`${book.title.slice(0, 60)}.md`, markdown(), 'text/markdown')
   const show = (s: typeof sheet) => { setOpen(null); setWrite(false); setSheet(s) }   // 쓰던 글은 닫히면서 저장된다
@@ -51,10 +53,10 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
           <>
             <Title action={<div className="flex gap-1">{has && <><IconButton icon={Copy} label="Markdown 복사" onClick={() => copy(markdown(), 'Markdown으로 복사했어요')} /><IconButton icon={Download} label="Markdown 내려받기" onClick={download} /></>}<IconButton icon={Pencil} label="장 목록 편집" onClick={() => show('toc')} /></div>}>목차 <span className="ml-1 text-xs font-semibold text-dim">요약 {units.filter((c) => c.summary).length}/{units.length}장</span></Title>
             <ul>{chapters.map((c) => (
-              <li key={c.id} ref={c.id === first ? reveal : undefined} className={cn('border-t first:border-t-0', c.level === 1 && 'border-t-0 pt-3 first:pt-0')}>
+              <li key={c.id} data-ch={c.id} ref={c.id === first ? reveal : undefined} className={cn('border-t first:border-t-0', c.level === 1 && 'border-t-0 pt-3 first:pt-0')}>
                 <button type="button" aria-expanded={open === c.id} onClick={() => { setOpen(open === c.id ? null : c.id); setWrite(!c.summary || hasDraft(c.id)) }} className={cn('flex min-h-12 w-full items-center gap-2.5 py-2.5 text-left', c.level === 3 && 'pl-6')}>
-                  {(c.level > 1 || c.summary) && <span aria-label={c.summary ? '요약 있음' : '요약 없음'} role="img" className={cn('grid size-[18px] shrink-0 place-items-center rounded-full', c.summary ? 'bg-up text-bg' : 'ring-1 ring-white/20 ring-inset')}>{c.summary && <Check className="size-3" strokeWidth={3} aria-hidden />}</span>}
-                  <span className={cn('min-w-0 flex-1 leading-5 break-words', c.level === 1 ? 'text-[13px] font-bold text-up' : c.level === 3 ? 'text-[13px]' : c.summary ? 'text-[17px] leading-6' : 'text-[15px]', c.summary ? 'font-bold' : c.level > 1 && 'text-dim')}>{c.title}</span>
+                  {(c.level > 1 || c.summary) && <span data-dot aria-label={c.summary ? '요약 있음' : '요약 없음'} role="img" className={cn('grid size-[18px] shrink-0 place-items-center rounded-full', c.summary ? 'bg-up text-bg' : 'ring-1 ring-white/20 ring-inset')}>{c.summary && <Check className="size-3" strokeWidth={3} aria-hidden />}</span>}
+                  <span className={cn('min-w-0 flex-1 leading-5 break-words', c.level === 1 ? 'text-[13px] font-bold text-up' : c.level === 3 ? 'text-[13px]' : c.summary ? 'text-[17px] leading-6' : 'text-[15px]', c.summary ? 'font-bold' : c.level > 1 && 'text-dim')}><span data-name>{c.title}</span></span>
                   <ChevronDown className={cn('size-4 shrink-0 text-dim transition-transform', open === c.id && 'rotate-180')} aria-hidden />
                 </button>
                 {open === c.id && <div className="pb-4">{c.summary && !write ? <>
@@ -67,7 +69,7 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
         )}
       </Card>
       <TocSheet open={sheet === 'toc'} book={book.id} raw={raw} chapters={chapters} onClose={() => setSheet(null)} onSaved={(r) => { onRaw(r); void load() }} />
-      <PasteSummary open={sheet === 'paste'} book={book.id} title={book.title} outline={data} onClose={() => setSheet(null)} onSaved={load} />
+      <PasteSummary open={sheet === 'paste'} book={book.id} title={book.title} outline={data} onClose={() => setSheet(null)} onSaved={async (ids) => { await load(); setTimeout(() => void land(ids), 260) }} />
       <Whole open={sheet === 'whole'} book={book.id} data={data} onClose={() => setSheet(null)} onSaved={load} />
     </div>
   )
@@ -152,15 +154,14 @@ function Unsorted({ book, data, reload }: { book: string; data: Outline; reload:
 }
 
 function Whole({ open, book, data, onClose, onSaved }: { open: boolean; book: string; data: Outline; onClose: () => void; onSaved: () => void }) {
-  const [line, setLine] = useState(''), [points, setPoints] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const [line, setLine] = useState(''), [points, setPoints] = useState(''), [err, setErr] = useState(''), { busy, save: keep } = useSaving()
   useEffect(() => { if (open) { setLine(data.oneLine ?? ''); setPoints(data.points.join('\n')); setErr('') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const save = async () => {
-    setBusy(true); setErr('')
-    try { await saveWhole(book, line.trim() || null, points.split('\n').map((p) => p.replace(/^\s*[-•*]\s+/, '').trim()).filter(Boolean)); onSaved(); onClose(); toast('저장했어요') }
-    catch (e) { setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')) } finally { setBusy(false) }
+    setErr('')
+    await keep(() => saveWhole(book, line.trim() || null, points.split('\n').map((p) => p.replace(/^\s*[-•*]\s+/, '').trim()).filter(Boolean)), () => { onSaved(); onClose() }, (e) => setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')))
   }
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} title="책 전체 요약" footer={<><Button onClick={onClose} disabled={busy}>취소</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
+    <Sheet open={open} onClose={onClose} locked={!!busy} title="책 전체 요약" footer={<><Button onClick={onClose} disabled={!!busy}>취소</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
       <div className="space-y-4"><Area label="한 줄 요약" rows={3} value={line} onChange={(e) => setLine(e.target.value)} /><Area label="핵심 3~5개 (한 줄에 하나씩)" rows={6} value={points} onChange={(e) => setPoints(e.target.value)} /><Problem>{err}</Problem></div>
     </Sheet>
   )

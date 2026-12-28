@@ -9,6 +9,7 @@ import { saveChapters } from '@/data/outline'
 import { useBooks } from '@/data/store'
 import { cn } from '@/lib/cn'
 import { go } from '@/lib/route'
+import { useSaving } from '@/lib/saving'
 import { BookFields, bookOf, emptyBook, type BookForm } from './BookFields'
 import { Hits } from './Hits'
 import { countText, rowsOf, TocEditor, toSave, type Row } from './Toc'
@@ -22,7 +23,7 @@ export function AddBook({ open, picked, onClose }: { open: boolean; picked: Pick
   // full: 모든 칸을 보인다(직접 입력, 또는 받은 정보에 고칠 것이 있을 때) · bare: 받은 정보에 목차가 없어 붙여넣을 칸을 보인다
   const [full, setFull] = useState(false), [bare, setBare] = useState(false)
   const start = (f: BookForm | null, manual = false) => { setForm(f); setFull(manual); setMore(manual); setBare(!!f && !manual && !f.toc_raw.trim()); setErr('') }
-  const [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const [err, setErr] = useState(''), { busy, save: keep } = useSaving()
   const [rows, setRows] = useState<Row[]>([]), [toc, setToc] = useState(false), raw = form?.toc_raw ?? ''
   useEffect(() => { setRows(rowsOf(raw)); setToc(false) }, [raw])
   const register = useBooks((s) => s.register)
@@ -34,19 +35,17 @@ export function AddBook({ open, picked, onClose }: { open: boolean; picked: Pick
     const b = bookOf(form!), r = readingOf(reading)
     if (typeof b === 'string') { setErr(b); setFull(true); setMore(true); return }
     if (typeof r === 'string') { setErr(r); return }
-    setBusy(true); setErr('')
-    try { 
+    setErr('')
+    await keep(async () => {
       const id = await register(b, r), list = toSave(rows)
       // 책은 이미 저장됐다. 장 목록만 실패하면 책 상세에서 다시 만들 수 있다
       const ok = !list.length || (await saveChapters(id, list).then(() => true, (e) => { console.error(e); return false }))
-      onClose(); toast(ok ? '서재에 추가했어요' : '책은 추가했어요. 장 목록은 목차·요약에서 만들어 주세요'); go(`#/book/${id}`)
-    }
-    catch (e) { setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')) }
-    finally { setBusy(false) }
+      return { id, ok }
+    }, ({ id, ok }) => { onClose(); toast(ok ? '서재에 추가했어요' : '책은 추가했어요. 장 목록은 목차·요약에서 만들어 주세요'); go(`#/book/${id}`) }, (e) => setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')))
   }
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} title="책 추가"
-      footer={form && <>{picked ? <Button onClick={onClose} disabled={busy}>취소</Button> : <Button onClick={() => start(null)} disabled={busy}><ChevronLeft className="size-4" aria-hidden />다시 찾기</Button>}<Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
+    <Sheet open={open} onClose={onClose} locked={!!busy} title="책 추가"
+      footer={form && <>{picked ? <Button onClick={onClose} disabled={!!busy}>취소</Button> : <Button onClick={() => start(null)} disabled={!!busy}><ChevronLeft className="size-4" aria-hidden />다시 찾기</Button>}<Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
       {/* 검색 결과는 '다시 찾기' 로 돌아올 수 있게 남겨 둔다 */}
       <div hidden={!!form}><Finder active={open} onPick={start} /></div>
       {form && (

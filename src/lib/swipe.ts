@@ -2,9 +2,9 @@ import { useEffect, useRef, type RefObject } from 'react'
 import { go } from './route'
 
 const EDGE = 24   // 화면 가장자리는 Safari 의 뒤로·앞으로 가기에 양보한다
-/** 이 자리에서 시작한 손짓은 화면을 넘기지 않는다: 입력칸, 옆으로 넘기는 줄 */
+/** 이 자리에서 시작한 손짓은 화면을 넘기지 않는다: 입력칸, 옆으로 넘기는 줄, 제 손짓이 있는 것(data-own) */
 const taken = (el: Element | null, root: Element) => {
-  for (; el && el !== root; el = el.parentElement) if (el.matches('input,textarea,select') || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX))) return true
+  for (; el && el !== root; el = el.parentElement) if (el.matches('input,textarea,select,[data-own]') || (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX))) return true
   return false
 }
 

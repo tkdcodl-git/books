@@ -47,7 +47,7 @@ export function Dashboard({ onAdd }: { onAdd: () => void }) {
   )
 }
 function Tile({ label, value, unit, note }: { label: string; value: number; unit: string; note?: ReactNode }) {
-  return <div className="rounded-card border border-white/[.07] bg-[#282828]/60 p-4"><dt className="text-xs font-semibold text-dim">{label}</dt><dd className="mt-1 text-[22px] leading-7 font-bold">{value.toLocaleString()}<span className="ml-0.5 text-[13px] font-semibold text-dim">{unit}</span>{note && <span className="block text-[11px] leading-4 font-medium text-dim">{note}</span>}</dd></div>
+  return <div className="rounded-card border border-white/[.07] bg-card/70 p-4"><dt className="text-xs font-semibold text-dim">{label}</dt><dd className="mt-1 text-[22px] leading-7 font-bold">{value.toLocaleString()}<span className="ml-0.5 text-[13px] font-semibold text-dim">{unit}</span>{note && <span className="block text-[11px] leading-4 font-medium text-dim">{note}</span>}</dd></div>
 }
 /** 옆으로 넘기는 표지 줄 */
 function Row({ books }: { books: { key: string; book: Book; note: string }[] }) {

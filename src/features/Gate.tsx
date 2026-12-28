@@ -1,7 +1,8 @@
 // 로그인 대신: 기기마다 처음 한 번 비밀번호
-import { LockKeyhole, TriangleAlert } from 'lucide-react'
+import { TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Button, Empty, Input, Problem, Spinner } from '@/components/ui'
+import { BookArt } from '@/components/BookArt'
+import { Button, Empty, Input, Problem } from '@/components/ui'
 import { configured, db, say, setKey } from '@/data/client'
 
 const WHY: Record<string, string> = {
@@ -18,7 +19,7 @@ export function Gate({ children }: { children: ReactNode }) {
   useEffect(() => { if (configured) void check() }, [check])
   if (!configured) return <Middle><Empty icon={TriangleAlert} title="Supabase 설정이 없어요">SUPABASE_URL과 SUPABASE_PUBLISHABLE_KEY를 등록하고 다시 배포해 주세요.</Empty></Middle>
   if (state === 'open') return children
-  if (state === 'wait') return <Middle><div className="flex justify-center text-dim"><Spinner /></div></Middle>
+  if (state === 'wait') return <Middle><div role="status" aria-label="여는 중"><BookArt className="mx-auto w-40" /></div></Middle>
   if (state === 'error') return <Middle><Empty icon={TriangleAlert} title="연결하지 못했어요" action={<Button small onClick={check}>다시 시도</Button>}>인터넷 연결을 확인하고 다시 시도해 주세요.</Empty></Middle>
   return <Middle><Password fresh={state === 'new'} onOpen={check} /></Middle>
 }
@@ -40,7 +41,7 @@ function Password({ fresh, onOpen }: { fresh: boolean; onOpen: () => void }) {
   }
   return (
     <form onSubmit={submit} className="space-y-4">
-      <LockKeyhole className="size-7 text-up" aria-hidden />
+      <BookArt className="-ml-3 w-44" />
       <div><h1 className="text-[22px] font-bold">{fresh ? '비밀번호를 정해 주세요' : '비밀번호를 입력해 주세요'}</h1>
         <p className="mt-1.5 text-[13px] leading-5 text-dim">{fresh ? '다른 기기에서 처음 열 때 쓰는 비밀번호예요. 이 기기에서는 다시 묻지 않아요.' : '이 기기에서는 처음 한 번만 입력하면 돼요.'}</p></div>
       <input type="text" name="username" autoComplete="username" value="독서관리" readOnly hidden />

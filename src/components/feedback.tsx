@@ -18,7 +18,7 @@ export function Feedback() {
   return (
     <>
       <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+6rem)] z-[70] flex justify-center px-4 min-[769px]:bottom-8">
-        {msg && <div key={n} className="toast rounded-full bg-[#2a3036]/95 px-4 py-2.5 text-[13px] font-semibold shadow-lg ring-1 ring-white/10">{msg}</div>}
+        {msg && <div key={n} className="toast rounded-full bg-pop/95 px-4 py-2.5 text-[13px] font-semibold shadow-lg ring-1 ring-white/10">{msg}</div>}
       </div>
       <AlertDialog.Root open={a.open} onOpenChange={(o) => { if (!o && a.open) end(false) }}>
         <AlertDialog.Portal>

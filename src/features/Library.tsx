@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Plus, Search, SearchX } from 'lucide-react'
+import { LayoutGrid, Library as Books, List, Plus, Search, SearchX } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { create } from 'zustand'
 import { Badge, Button, Chips, Cover, Empty, IconButton, Input, Select, Source, Stars } from '@/components/ui'
@@ -8,6 +8,7 @@ import { period } from '@/lib/dates'
 import { go } from '@/lib/route'
 import { matches, NO_GENRE, pick, SORT, yearOf, type Filter, type Sort } from '@/lib/stats'
 import { STATUS, type Book, type Reading, type Status } from '@/lib/types'
+import { Shelf } from './Shelf'
 
 const VIEW = 'books.view'
 export const GRID = 'grid grid-cols-3 gap-x-3 gap-y-5 min-[480px]:grid-cols-4 min-[769px]:grid-cols-6 min-[1200px]:grid-cols-8'
@@ -29,8 +30,8 @@ export function useFound(q: string) {
 
 export function Library({ onAdd }: { onAdd: () => void }) {
   const { books, readings } = useBooks(), f = useFilter(), set = (p: Partial<Filter>) => useFilter.setState(p)
-  const [view, setView] = useState(() => (localStorage.getItem(VIEW) === 'list' ? 'list' : 'grid'))
-  const flip = () => { const v = view === 'grid' ? 'list' : 'grid'; localStorage.setItem(VIEW, v); setView(v) }
+  const [view, setView] = useState(() => (['list', 'shelf'] as const).find((v) => v === localStorage.getItem(VIEW)) ?? 'grid')
+  const show = (v: typeof view) => { localStorage.setItem(VIEW, v); setView(v) }
   const search = useFound(f.q)
   const genres = useMemo(() => [...new Set(books.map((b) => b.genre || NO_GENRE))].sort((a, b) => a.localeCompare(b, 'ko')), [books])
   const years = useMemo(() => [...new Set(Object.values(readings).flat().filter((r) => r.status === 'done').map(yearOf))].filter((y) => y !== null).sort((a, b) => b - a), [readings])
@@ -49,8 +50,8 @@ export function Library({ onAdd }: { onAdd: () => void }) {
         <Select name="읽은 연도" value={year} onChange={(e) => set({ year: e.target.value })}><option value="">모든 연도</option>{years.map((y) => <option key={y} value={y}>{y}년</option>)}</Select>
         <Select name="정렬" value={sort} onChange={(e) => set({ sort: e.target.value as Sort })}>{Object.entries(SORT).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Select>
       </div>
-      <div className="flex min-h-9 items-center gap-3"><p className="text-xs text-dim">{shown.length === books.length ? `${books.length}권` : `${shown.length}권 / 전체 ${books.length}권`}</p>{(narrowed || f.q) && <button type="button" onClick={() => useFilter.setState({ ...START, sort })} className="hit text-xs font-semibold text-up">조건 지우기</button>}<IconButton icon={view === 'grid' ? List : LayoutGrid} label={view === 'grid' ? '목록으로 보기' : '표지로 보기'} onClick={flip} className="-mr-2 ml-auto" /></div>
-      {!shown.length ? !found.length && !search.busy && <Empty icon={SearchX} title="조건에 맞는 책이 없어요">검색어나 필터를 바꿔 보세요.</Empty> : view === 'grid' ? (
+      <div className="flex min-h-9 items-center gap-3"><p className="text-xs text-dim">{shown.length === books.length ? `${books.length}권` : `${shown.length}권 / 전체 ${books.length}권`}</p>{(narrowed || f.q) && <button type="button" onClick={() => useFilter.setState({ ...START, sort })} className="hit text-xs font-semibold text-up">조건 지우기</button>}<div className="-mr-2 ml-auto flex gap-1"><IconButton icon={Books} label="책장으로 보기" aria-pressed={view === 'shelf'} onClick={() => show('shelf')} className={view === 'shelf' ? 'text-up' : ''} /><IconButton icon={view === 'grid' ? List : LayoutGrid} label={view === 'grid' ? '목록으로 보기' : '표지로 보기'} onClick={() => show(view === 'grid' ? 'list' : 'grid')} /></div></div>
+      {!shown.length ? !found.length && !search.busy && <Empty icon={SearchX} title="조건에 맞는 책이 없어요">검색어나 필터를 바꿔 보세요.</Empty> : view === 'shelf' ? <Shelf books={shown} /> : view === 'grid' ? (
         <ul className={GRID}>
           {shown.map((b) => { const r = readings[b.id]?.[0]; return (
             <li key={b.id} className="min-w-0"><button type="button" onClick={() => go(`#/book/${b.id}`)} className="press block w-full text-left">

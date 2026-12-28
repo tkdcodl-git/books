@@ -1,13 +1,14 @@
 // 목차 → 장 목록 미리보기와 고치기(이름·단계·순서·합치기·빼기)
 import { ArrowDown, ArrowUp, Check, Merge, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { ask, toast } from '@/components/feedback'
+import { ask } from '@/components/feedback'
 import { Sheet } from '@/components/Sheet'
 import { Area, Button, Chips, Empty, IconButton, Input, Problem, ScanHint } from '@/components/ui'
 import { say } from '@/data/client'
 import { saveChapters, saveToc, type SaveRow } from '@/data/outline'
 import { cn } from '@/lib/cn'
 import { LEVEL, parseToc, type Level } from '@/lib/toc'
+import { useSaving } from '@/lib/saving'
 import type { Chapter } from '@/lib/types'
 
 export interface Row { key: number; id?: string; title: string; level: Level; on: boolean; merged: string[]; /** 요약이 들어 있는 장 */ full: boolean }
@@ -78,7 +79,7 @@ export function TocEditor({ rows, onChange }: { rows: Row[]; onChange: (r: Row[]
 
 /** 이미 등록한 책의 장 목록 만들기·고치기 */
 export function TocSheet({ open, book, raw, chapters, onClose, onSaved }: { open: boolean; book: string; raw: string | null; chapters: Chapter[]; onClose: () => void; onSaved: (raw: string) => void }) {
-  const [rows, setRows] = useState<Row[]>([]), [text, setText] = useState(''), [source, setSource] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const [rows, setRows] = useState<Row[]>([]), [text, setText] = useState(''), [source, setSource] = useState(false), [err, setErr] = useState(''), { busy, save: keep } = useSaving()
   useEffect(() => { if (open) { setText(raw ?? ''); setRows(chapters.length ? chapters.map(fromChapter) : rowsOf(raw ?? '')); setSource(!chapters.length && !raw?.trim()); setErr('') } }, [open]) // eslint-disable-line react-hooks/exhaustive-deps
   const split = () => { const r = rowsOf(text, chapters); if (!r.length) { setErr('나눌 목차가 없어요. 목차를 붙여넣어 주세요.'); return } setErr(''); setRows(r); setSource(false) }
   const save = async () => {
@@ -86,12 +87,11 @@ export function TocSheet({ open, book, raw, chapters, onClose, onSaved }: { open
     if (!out.length) { setErr('장을 하나 이상 골라 주세요.'); return }
     const lost = chapters.filter((c) => c.summary && !kept.has(c.id)).length
     if (lost && !(await ask(`요약이 있는 장 ${lost}개가 빠졌어요`, '그 요약은 지우지 않고 미분류로 옮겨요.', '저장'))) return
-    setBusy(true); setErr('')
-    try { await saveChapters(book, out); if (text !== (raw ?? '')) await saveToc(book, text); onSaved(text); onClose(); toast('저장했어요') }
-    catch (e) { setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')) } finally { setBusy(false) }
+    setErr('')
+    await keep(async () => { await saveChapters(book, out); if (text !== (raw ?? '')) await saveToc(book, text) }, () => { onSaved(text); onClose() }, (e) => setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')))
   }
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} title={chapters.length ? '장 목록 편집' : '장 목록 만들기'} footer={source ? <><Button onClick={() => (rows.length ? setSource(false) : onClose())}>취소</Button><Button kind="primary" disabled={!text.trim()} onClick={split}>나누기</Button></> : <><Button onClick={onClose} disabled={busy}>취소</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
+    <Sheet open={open} onClose={onClose} locked={!!busy} title={chapters.length ? '장 목록 편집' : '장 목록 만들기'} footer={source ? <><Button onClick={() => (rows.length ? setSource(false) : onClose())}>취소</Button><Button kind="primary" disabled={!text.trim()} onClick={split}>나누기</Button></> : <><Button onClick={onClose} disabled={!!busy}>취소</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
       {source ? (
         <div className="space-y-3"><Area label="목차 원문" rows={14} placeholder={'1부 …\n1장 …\n2장 …'} value={text} onChange={(e) => { setText(e.target.value); setErr('') }} /><ScanHint /><Problem>{err}</Problem></div>
       ) : (

@@ -8,6 +8,7 @@ import { say } from '@/data/client'
 import { applySummaries, type Apply } from '@/data/outline'
 import { cn } from '@/lib/cn'
 import { splitSummary } from '@/lib/match'
+import { useSaving } from '@/lib/saving'
 import type { Outline } from '@/lib/types'
 
 /** 요청문을 복사한 책 — 돌아와 붙여넣는 글은 AI 요약으로 본다 */
@@ -17,10 +18,10 @@ const NONE = '', SKIP = 'skip'
 interface Piece { text: string; to: string }
 type Mode = 'append' | 'replace'
 
-export function PasteSummary({ open, book, title, outline, onClose, onSaved }: { open: boolean; book: string; title: string; outline: Outline; onClose: () => void; onSaved: () => void }) {
+export function PasteSummary({ open, book, title, outline, onClose, onSaved }: { open: boolean; book: string; title: string; outline: Outline; onClose: () => void; /** 요약을 넣은 장들 */ onSaved: (ids: string[]) => void }) {
   const [raw, setRaw] = useState(''), [pieces, setPieces] = useState<Piece[] | null>(null), [modes, setModes] = useState<Record<string, Mode>>({})
   const [line, setLine] = useState(''), [points, setPoints] = useState<string[]>([]), [none, setNone] = useState(0), [whole, setWhole] = useState<'use' | 'keep'>('use')
-  const [busy, setBusy] = useState(false), [err, setErr] = useState('')
+  const [err, setErr] = useState(''), { busy, save: keep } = useSaving()
   const [source, setSource] = useState<'ai' | 'paste'>('paste'), { chapters } = outline, byId = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters])
   useEffect(() => { if (open) { setRaw(''); setPieces(null); setModes({}); setErr(''); setSource(localStorage.getItem(ASKED) === book ? 'ai' : 'paste') } }, [open])
 
@@ -38,9 +39,8 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
     for (const p of pieces!) if (p.to === NONE) left.push(p.text); else if (p.to !== SKIP) texts.set(p.to, [...(texts.get(p.to) ?? []), p.text])
     const a: Apply = { items: [...texts].map(([id, t]) => ({ chapter_id: id, summary: t.join('\n\n'), mode: modes[id] ?? 'append', was: byId.get(id)!.summary ?? '' })), leftovers: left, source }
     if (whole === 'use') { if (line) a.one_line = line; if (points.length) a.points = points }
-    setBusy(true); setErr('')
-    try { await applySummaries(book, a); onSaved(); onClose(); toast(left.length ? `장 ${texts.size}개에 넣고 ${left.length}개는 미분류로 남겼어요` : `장 ${texts.size}개에 넣었어요`) }
-    catch (e) { setErr(say(e, '저장하지 못했어요. 붙여넣은 글은 그대로 있으니 다시 시도해 주세요.')) } finally { setBusy(false) }
+    setErr('')
+    await keep(() => applySummaries(book, a), () => { onSaved([...texts.keys()]); onClose(); toast(left.length ? `장 ${texts.size}개에 넣고 ${left.length}개는 미분류로 남겼어요` : `장 ${texts.size}개에 넣었어요`) }, (e) => setErr(say(e, '저장하지 못했어요. 붙여넣은 글은 그대로 있으니 다시 시도해 주세요.')))
   }
   const row = (p: Piece, i: number) => {
     const c = byId.get(p.to)
@@ -57,7 +57,7 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
   }
   const lost = pieces?.filter((p) => p.to === NONE).length ?? 0
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} title="요약 붙여넣기" footer={pieces ? <><Button onClick={() => setPieces(null)} disabled={busy}>뒤로</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></> : <><Button onClick={onClose}>취소</Button><Button kind="primary" disabled={!raw.trim()} onClick={split}>장별로 나누기</Button></>}>
+    <Sheet open={open} onClose={onClose} locked={!!busy} title="요약 붙여넣기" footer={pieces ? <><Button onClick={() => setPieces(null)} disabled={!!busy}>뒤로</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></> : <><Button onClick={onClose}>취소</Button><Button kind="primary" disabled={!raw.trim()} onClick={split}>장별로 나누기</Button></>}>
       {!pieces ? <div className="space-y-3"><Area label="요약 전체" rows={14} value={raw} onChange={(e) => { setRaw(e.target.value); setErr('') }} placeholder={`## ${chapters.find((c) => c.level === 2)?.title ?? '1장'}\n요약…`} /><Problem>{err}</Problem></div> : (
         <div>
           <p className="text-[13px] font-semibold"><span className="text-up">장 {new Set(pieces.map((p) => p.to).filter((t) => t !== NONE && t !== SKIP)).size}개</span>{lost > 0 && <span className="text-gold"> · 미분류 {lost}개</span>}{none > 0 && <span className="text-dim"> · 자료 없음 {none}개</span>}</p>
