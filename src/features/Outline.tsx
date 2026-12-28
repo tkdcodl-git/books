@@ -9,10 +9,9 @@ import { DRAFT, say } from '@/data/client'
 import { applySummaries, deleteNote, loadOutline, readChapter, saveWhole, writeSummary } from '@/data/outline'
 import { cn } from '@/lib/cn'
 import { toMarkdown } from '@/lib/match'
-import { materialText, requestText } from '@/lib/request'
+import { requestText } from '@/lib/request'
 import { saveFile } from '@/lib/save'
 import { ORIGIN, type Book, type Chapter, type Outline } from '@/lib/types'
-import { Memos } from './Memos'
 import { asked, PasteSummary } from './PasteSummary'
 import { TocSheet } from './Toc'
 
@@ -39,7 +38,7 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
     <div className="space-y-4">
       {chapters.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
-          <Button className="px-3" onClick={() => { asked(book.id); void copy(requestText(book, chapters, { about, toc: raw, memos: data.memos }), '요청문을 복사했어요. Claude에 붙여넣으세요') }}><ClipboardCopy className="size-[18px]" aria-hidden />요청문 복사</Button>
+          <Button className="px-3" onClick={() => { asked(book.id); void copy(requestText(book, chapters, { about, toc: raw }), '요청문을 복사했어요. Claude에 붙여넣으세요') }}><ClipboardCopy className="size-[18px]" aria-hidden />요청문 복사</Button>
           <Button kind="primary" className="px-3" onClick={() => show('paste')}><ClipboardPaste className="size-[18px]" aria-hidden />요약 붙여넣기</Button>
         </div>
       )}
@@ -67,7 +66,6 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
           </>
         )}
       </Card>
-      {chapters.length > 0 && <Memos book={book.id} data={data} reload={load} onCopy={() => { asked(book.id); void copy(materialText(book, chapters, data.memos), '요청문을 복사했어요. Claude에 붙여넣으세요') }} />}
       <TocSheet open={sheet === 'toc'} book={book.id} raw={raw} chapters={chapters} onClose={() => setSheet(null)} onSaved={(r) => { onRaw(r); void load() }} />
       <PasteSummary open={sheet === 'paste'} book={book.id} title={book.title} outline={data} onClose={() => setSheet(null)} onSaved={load} />
       <Whole open={sheet === 'whole'} book={book.id} data={data} onClose={() => setSheet(null)} onSaved={load} />

@@ -26,7 +26,7 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
 
   const split = () => {
     const s = splitSummary(raw, chapters)
-    if (!s.matched.length && !s.leftovers.length && !s.oneLine && !s.points.length) { setErr(s.none ? '답이 모두 "자료 없음"이에요. 요청문을 다시 복사해 물어보거나, 책 사진을 함께 올려 보세요.' : '요약을 붙여넣어 주세요.'); return }
+    if (!s.matched.length && !s.leftovers.length && !s.oneLine && !s.points.length) { setErr(s.none ? '답이 모두 "자료 없음"이에요. 요청문을 다시 복사해 물어보세요.' : '요약을 붙여넣어 주세요.'); return }
     // 이미 들어 있는 글과 책 제목 줄은 '저장하지 않기' 로 시작한다(보고 바꿀 수 있다)
     const known = [...chapters.map((c) => c.summary ?? ''), ...outline.unsorted.map((u) => u.content)]
     const skip = (t: string) => known.some((k) => k.includes(t)) || (t.split('\n').filter((l) => l.trim()).length <= 2 && t.split('\n')[0].replace(/^#+\s*/, '').trim() === title)
