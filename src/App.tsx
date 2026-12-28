@@ -1,5 +1,5 @@
 import { CalendarDays, ChartNoAxesColumn, Library as Books, Plus, Settings as Gear, TriangleAlert, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Feedback } from '@/components/feedback'
 import { Bone, Button, Empty } from '@/components/ui'
 import { useBooks } from '@/data/store'
@@ -12,6 +12,7 @@ import { GRID, Library } from '@/features/Library'
 import { Settings } from '@/features/Settings'
 import { cn } from '@/lib/cn'
 import { go, parse, useHash } from '@/lib/route'
+import { useSwipe } from '@/lib/swipe'
 
 const TABS: { id: 'home' | 'library' | 'history' | 'settings'; name: string; icon: LucideIcon }[] = [{ id: 'home', name: '대시보드', icon: ChartNoAxesColumn }, { id: 'library', name: '서재', icon: Books }, { id: 'history', name: '이력', icon: CalendarDays }, { id: 'settings', name: '설정', icon: Gear }]
 
@@ -30,6 +31,8 @@ function Shell() {
   }, [load])
   useEffect(() => { setAdd(false); scrollTo(0, 0) }, [hash])
   const tab = route.page === 'book' ? 'library' : route.page, onAdd = () => setAdd(true)
+  const main = useRef<HTMLElement>(null), at = TABS.findIndex((t) => t.id === route.page), side = (i: number) => TABS[i] && `#/${TABS[i].id}`
+  useSwipe(main, at < 0 ? null : [side(at - 1), side(at + 1)])   // 책 상세에서는 넘기지 않는다
   const wait = <div role="status" aria-label="불러오는 중" className={GRID}>{Array.from({ length: 9 }, (_, i) => <div key={i} className="space-y-2"><Bone className="aspect-[2/3]" /><Bone className="h-3 w-4/5" /></div>)}</div>
   const broken = <Empty icon={TriangleAlert} title="책을 불러오지 못했어요" action={<Button small onClick={load}>다시 시도</Button>}>인터넷 연결을 확인하고 다시 시도해 주세요.</Empty>
   const tabs = (phone: boolean) => TABS.map(({ id, name, icon: Icon }) => {
@@ -42,7 +45,7 @@ function Shell() {
     )
   })
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh overflow-x-clip">
       <header className="sticky top-0 z-30 border-b bg-bg pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-11 max-w-[1200px] items-center gap-4 px-4 min-[769px]:h-14 min-[769px]:px-6">
           <p className="flex flex-1 items-center gap-2 text-[17px] font-extrabold tracking-tight"><i aria-hidden className="size-3.5 rounded-[5px] bg-[conic-gradient(from_210deg,#B7A4FF,#5B8CFF,var(--color-up),#7DB4FF,#B7A4FF)]" />독서관리</p>
@@ -50,7 +53,7 @@ function Shell() {
           <button type="button" onClick={() => setAdd(true)} className="press hit hidden h-9 items-center gap-1.5 rounded-full bg-up px-4 text-[13px] font-semibold text-bg min-[769px]:inline-flex"><Plus className="size-4" aria-hidden />책 추가</button>
         </div>
       </header>
-      <main className="mx-auto max-w-[1200px] px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+9rem)] min-[769px]:px-6 min-[769px]:pt-6 min-[769px]:pb-16">
+      <main ref={main} className="mx-auto max-w-[1200px] px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+9rem)] min-[769px]:px-6 min-[769px]:pt-6 min-[769px]:pb-16">
         {route.page === 'book' ? <BookPage key={hash} id={route.id} at={route.at} /> : route.page === 'settings' ? <Settings /> : state === 'error' ? broken : state !== 'ready' ? wait : route.page === 'history' ? <History /> : route.page === 'library' ? <Library onAdd={onAdd} /> : <Dashboard onAdd={onAdd} />}
       </main>
       {(route.page === 'library' || route.page === 'home') && <button type="button" aria-label="책 추가" onClick={() => setAdd(true)} className="press fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 grid size-14 place-items-center rounded-full bg-up text-bg shadow-[0_16px_48px_rgb(0_0_0/.38)] min-[769px]:hidden"><Plus className="size-6" aria-hidden /></button>}
