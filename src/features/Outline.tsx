@@ -39,8 +39,8 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
     <div className="space-y-4">
       {chapters.length > 0 && (
         <div className="grid grid-cols-2 gap-2">
-          <Button kind="primary" className="px-3" onClick={() => show('paste')}><ClipboardPaste className="size-[18px]" aria-hidden />요약 붙여넣기</Button>
           <Button className="px-3" onClick={() => { asked(book.id); void copy(requestText(book, chapters, { about, toc: raw, memos: data.memos }), '요청문을 복사했어요. Claude에 붙여넣으세요') }}><ClipboardCopy className="size-[18px]" aria-hidden />요청문 복사</Button>
+          <Button kind="primary" className="px-3" onClick={() => show('paste')}><ClipboardPaste className="size-[18px]" aria-hidden />요약 붙여넣기</Button>
         </div>
       )}
       {(data.oneLine || data.points.length > 0) ? (
