@@ -14,13 +14,16 @@ import { BookFields, bookOf, emptyBook, formOf, type BookForm } from './BookFiel
 import { countText, rowsOf, TocEditor, toSave, type Row } from './Toc'
 import { newReading, ReadingFields, readingOf, type ReadingForm } from './ReadingFields'
 
+export const ADD_BOX = 'add-box'
 export function AddBook({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [form, setForm] = useState<BookForm | null>(null), [reading, setReading] = useState<ReadingForm>(newReading), [more, setMore] = useState(false)
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
   const [rows, setRows] = useState<Row[]>([]), [toc, setToc] = useState(false), raw = form?.toc_raw ?? ''
   useEffect(() => { setRows(rowsOf(raw)); setToc(false) }, [raw])
   const register = useBooks((s) => s.register)
-  useEffect(() => { if (open) { setForm(null); setReading(newReading()); setMore(false); setErr('') } }, [open])
+  // 그리기 전에 비워야 검색칸이 처음부터 보여 키보드를 이어받는다
+  const [was, setWas] = useState(open)
+  if (was !== open) { setWas(open); if (open) { setForm(null); setReading(newReading()); setMore(false); setErr('') } }
 
   const save = async () => {
     const b = bookOf(form!), r = readingOf(reading)
@@ -37,7 +40,7 @@ export function AddBook({ open, onClose }: { open: boolean; onClose: () => void 
     finally { setBusy(false) }
   }
   return (
-    <Sheet open={open} onClose={onClose} locked={busy} title="책 추가"
+    <Sheet open={open} onClose={onClose} locked={busy} title="책 추가" focus={ADD_BOX}
       footer={form && <><Button onClick={() => { setForm(null); setErr('') }} disabled={busy}><ChevronLeft className="size-4" aria-hidden />다시 찾기</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
       {/* 검색 결과는 '다시 찾기' 로 돌아올 수 있게 남겨 둔다 */}
       <div hidden={!!form}><Finder active={open} onPick={(f, manual) => { setForm(f); setMore(manual); setErr('') }} /></div>
@@ -90,7 +93,7 @@ function Finder({ active, onPick }: { active: boolean; onPick: (f: BookForm, man
   return (
     <div className="space-y-3">
       <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); search(1) }}>
-        <Input type="search" enterKeyHint="search" aria-label="책 검색" placeholder="제목, 저자 또는 ISBN" value={q} onChange={(e) => setQ(e.target.value)} />
+        <Input id={ADD_BOX} type="search" enterKeyHint="search" aria-label="책 검색" placeholder="제목, 저자 또는 ISBN" value={q} onChange={(e) => setQ(e.target.value)} />
         <Button type="submit" aria-label="검색" kind="primary" className="size-11 px-0" disabled={!q.trim()}><Search className="size-5" aria-hidden /></Button>
       </form>
       <Problem>{err}</Problem>

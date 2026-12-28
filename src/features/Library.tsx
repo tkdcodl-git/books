@@ -7,7 +7,7 @@ import { useBooks } from '@/data/store'
 import { period } from '@/lib/dates'
 import { go } from '@/lib/route'
 import { matches, NO_GENRE, pick, SORT, yearOf, type Filter, type Sort } from '@/lib/stats'
-import { STATUS, type Status } from '@/lib/types'
+import { STATUS, type Book, type Reading, type Status } from '@/lib/types'
 
 const VIEW = 'books.view'
 export const GRID = 'grid grid-cols-3 gap-x-3 gap-y-5 min-[480px]:grid-cols-4 min-[769px]:grid-cols-6 min-[1200px]:grid-cols-8'
@@ -16,7 +16,7 @@ const START: Filter = { q: '', status: 'all', genre: '', year: '', sort: 'read' 
 const useFilter = create<Filter>(() => START)
 
 /** 요약에서 찾기. 글자를 멈춘 뒤에 한 번만 묻는다 */
-function useFound(q: string) {
+export function useFound(q: string) {
   const [s, set] = useState<{ q: string; found: Found[]; bad: boolean }>({ q: '', found: [], bad: false }), word = q.trim()
   useEffect(() => {
     if (!word) return
@@ -59,26 +59,37 @@ export function Library({ onAdd }: { onAdd: () => void }) {
             </button></li>) })}
         </ul>
       ) : (
-        <ul className="divide-y">
-          {shown.map((b) => { const r = readings[b.id]?.[0]; return (
-            <li key={b.id}><button type="button" onClick={() => go(`#/book/${b.id}`)} className="press flex w-full items-center gap-3 py-2.5 text-left">
-              <Cover src={b.cover_url} title={b.title} className="w-10 rounded" />
-              <span className="min-w-0 flex-1"><span className="line-clamp-1 text-[15px] font-semibold">{b.title}</span><span className="mt-0.5 line-clamp-1 text-xs text-dim">{[b.author, b.genre].filter(Boolean).join(' · ')}</span></span>
-              <span className="flex shrink-0 flex-col items-end gap-1">{r && <Badge status={r.status} />}<span className="flex items-center gap-1.5 text-xs text-dim"><Stars n={r?.rating ?? null} />{r && period(r).split(' ~ ').at(-1)}</span></span>
-            </button></li>) })}
-        </ul>
+        <Rows books={shown} readings={readings} />
       )}
-      {search.bad && <p role="alert" className="text-[13px] text-gold">요약은 찾지 못했어요. 인터넷 연결을 확인해 주세요.</p>}
-      {found.length > 0 && (
-        <section><h2 className="border-t pt-4 text-[13px] font-bold">요약에서 찾음 {found.length}권</h2>
-          <ul className="divide-y">{found.map(({ book, x }) => (
-            <li key={book.id}><button type="button" onClick={() => go(`#/book/${book.id}/${x.chapter_id ?? 'toc'}`)} className="press flex w-full items-start gap-3 py-3 text-left">
-              <Cover src={book.cover_url} title={book.title} className="w-10 rounded" />
-              <span className="min-w-0 flex-1"><span className="line-clamp-1 text-[15px] font-semibold">{book.title}</span><span className="mt-0.5 line-clamp-1 text-xs font-semibold text-up">{x.title}</span><span className="mt-1 line-clamp-2 text-[13px] leading-5 text-dim">{x.snippet}</span></span>
-            </button></li>))}</ul>
-        </section>
-      )}
+      <FoundList items={found} bad={search.bad} />
       <div className="pt-4"><Source /></div>
     </div>
   )
 }
+
+/** 책 목록. 검색 화면도 함께 쓴다 */
+export const Rows = ({ books, readings }: { books: Book[]; readings: Record<string, Reading[]> }) => (
+  <ul className="divide-y">
+    {books.map((b) => { const r = readings[b.id]?.[0]; return (
+      <li key={b.id}><button type="button" onClick={() => go(`#/book/${b.id}`)} className="press flex w-full items-center gap-3 py-2.5 text-left">
+        <Cover src={b.cover_url} title={b.title} className="w-10 rounded" />
+        <span className="min-w-0 flex-1"><span className="line-clamp-1 text-[15px] font-semibold">{b.title}</span><span className="mt-0.5 line-clamp-1 text-xs text-dim">{[b.author, b.genre].filter(Boolean).join(' · ')}</span></span>
+        <span className="flex shrink-0 flex-col items-end gap-1">{r && <Badge status={r.status} />}<span className="flex items-center gap-1.5 text-xs text-dim"><Stars n={r?.rating ?? null} />{r && period(r).split(' ~ ').at(-1)}</span></span>
+      </button></li>) })}
+  </ul>
+)
+/** 요약에서 찾은 책 */
+export const FoundList = ({ items, bad }: { items: { book: Book; x: Found }[]; bad: boolean }) => (
+  <>
+    {bad && <p role="alert" className="text-[13px] text-gold">요약은 찾지 못했어요. 인터넷 연결을 확인해 주세요.</p>}
+    {items.length > 0 && (
+      <section><h2 className="border-t pt-4 text-[13px] font-bold">요약에서 찾음 {items.length}권</h2>
+        <ul className="divide-y">{items.map(({ book, x }) => (
+          <li key={book.id}><button type="button" onClick={() => go(`#/book/${book.id}/${x.chapter_id ?? 'toc'}`)} className="press flex w-full items-start gap-3 py-3 text-left">
+            <Cover src={book.cover_url} title={book.title} className="w-10 rounded" />
+            <span className="min-w-0 flex-1"><span className="line-clamp-1 text-[15px] font-semibold">{book.title}</span><span className="mt-0.5 line-clamp-1 text-xs font-semibold text-up">{x.title}</span><span className="mt-1 line-clamp-2 text-[13px] leading-5 text-dim">{x.snippet}</span></span>
+          </button></li>))}</ul>
+      </section>
+    )}
+  </>
+)

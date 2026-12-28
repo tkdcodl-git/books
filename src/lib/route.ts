@@ -1,10 +1,10 @@
 import { useSyncExternalStore } from 'react'
 
-export type Route = { page: 'home' | 'library' | 'history' | 'settings' } | { page: 'book'; id: string; /** 'log' · 'toc' · 장 id */ at?: string }
+export type Route = { page: 'home' | 'library' | 'search' | 'history' | 'settings' } | { page: 'book'; id: string; /** 'log' · 'toc' · 장 id */ at?: string }
 export function parse(hash: string): Route {
   const [page, id, at] = hash.replace(/^#\/?/, '').split('/')
   if (page === 'book' && id) return { page, id, at }
-  return page === 'library' || page === 'history' || page === 'settings' ? { page } : { page: 'home' }
+  return page === 'library' || page === 'search' || page === 'history' || page === 'settings' ? { page } : { page: 'home' }
 }
 const on = (cb: () => void) => { addEventListener('hashchange', cb); return () => removeEventListener('hashchange', cb) }
 export const useHash = () => useSyncExternalStore(on, () => location.hash)

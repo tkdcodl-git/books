@@ -1,5 +1,5 @@
 import { BookOpen, Star, type LucideIcon } from 'lucide-react'
-import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 import { cn } from '@/lib/cn'
 import { STATUS, type Status } from '@/lib/types'
 
@@ -34,7 +34,7 @@ export function Chips<T extends string>({ label, value, options, onChange, class
 
 const field = 'w-full min-w-0 rounded-field bg-white/[.06] px-3.5 text-[16px] text-fg ring-1 ring-white/10 outline-none ring-inset placeholder:text-dim/70 focus:ring-2 focus:ring-up/60 aria-invalid:ring-2 aria-invalid:ring-down'
 export const Label = ({ children }: { children: ReactNode }) => <span className="mb-1.5 block text-xs font-semibold text-dim">{children}</span>
-export function Input({ label, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label?: string }) {
+export function Input({ label, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label?: string; ref?: Ref<HTMLInputElement> }) {
   const el = <input autoComplete="off" {...rest} className={cn(field, 'h-11', !label && className)} />
   return label ? <label className={cn('block min-w-0', className)}><Label>{label}</Label>{el}</label> : el
 }

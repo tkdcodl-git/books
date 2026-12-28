@@ -2,6 +2,7 @@
 import { X } from 'lucide-react'
 import { Dialog } from 'radix-ui'
 import { useEffect, useRef, type PointerEvent, type ReactNode } from 'react'
+import { takeKeyboard } from '@/lib/keyboard'
 import { IconButton } from './ui'
 
 /** 아이폰은 키보드가 화면을 줄이지 않고 덮는다 → 덮은 높이를 --kb 로 알려 창이 그 위로 올라가게 한다 */
@@ -16,7 +17,7 @@ function useKeyboard(on: boolean) {
   }, [on])
 }
 
-export function Sheet({ open, onClose, title, children, footer, locked }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; /** 저장하는 동안 닫지 않는다 */ locked?: boolean }) {
+export function Sheet({ open, onClose, title, focus, children, footer, locked }: { open: boolean; onClose: () => void; title: string; /** 열리자마자 잡을 입력칸의 id. 키보드는 openKeyboard 로 연 때만 함께 열린다 */ focus?: string; children: ReactNode; footer?: ReactNode; /** 저장하는 동안 닫지 않는다 */ locked?: boolean }) {
   useKeyboard(open)
   const box = useRef<HTMLDivElement>(null), from = useRef<number | null>(null)
   const close = () => { if (!locked) onClose() }
@@ -32,7 +33,7 @@ export function Sheet({ open, onClose, title, children, footer, locked }: { open
     <Dialog.Root open={open} onOpenChange={(o) => { if (!o) close() }}>
       <Dialog.Portal>
         <Dialog.Overlay className="shade fixed inset-0 z-40 bg-black/50" />
-        <Dialog.Content ref={box} aria-describedby={undefined} className="sheet fixed z-50 flex flex-col outline-none" onOpenAutoFocus={(e) => { e.preventDefault(); box.current?.focus() }}>
+        <Dialog.Content ref={box} aria-describedby={undefined} className="sheet fixed z-50 flex flex-col outline-none" onOpenAutoFocus={(e) => { e.preventDefault(); if (!focus || !takeKeyboard(document.getElementById(focus))) box.current?.focus({ preventScroll: true }) }}>
           <div className="shrink-0 touch-none pt-2 md:touch-auto" onPointerDown={(e) => { if (innerWidth <= 768 && !(e.target as Element).closest('button')) { from.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) } }} onPointerMove={move} onPointerUp={drop} onPointerCancel={drop}>
             <i aria-hidden className="mx-auto block h-1 w-8 rounded-full bg-white/30 min-[769px]:hidden" />
             <div className="flex h-12 items-center pr-3 pl-5"><Dialog.Title className="flex-1 text-[17px] font-semibold">{title}</Dialog.Title><IconButton icon={X} label="닫기" onClick={close} disabled={locked} /></div>
