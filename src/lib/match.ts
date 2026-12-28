@@ -44,8 +44,10 @@ function headOf(line: string): Head | null {
   if (bold) return { text: bare(bold[2]), depth: 0, strong: true }
   return { text: bare(s), depth: 0, strong: false }
 }
-const bare = (s: string) => s.replace(/\*\*|__|`/g, '').replace(/^[[<【「『]+|[\]>】」』]+$/g, '').replace(/\s*:$/, '').trim()
+const bare = (s: string) => s.replace(/\*\*|__|`/g, '').replace(/^\s*[■◆▶▸]\s*/, '').replace(/^[[<【「『]+|[\]>】」』]+$/g, '').replace(/\s*:$/, '').trim()
 const tidy = (lines: string[]) => lines.join('\n').replace(/^(\s*([-*_])(\s*\2){2,}\s*\n)+/, '').replace(/(\n\s*([-*_])(\s*\2){2,}\s*)+$/, '').replace(/\n{3,}/g, '\n\n').trim()
+/** 저장할 글에서 굵게 표시(**)와 제목 앞 ▸ 를 걷어낸다. 한 줄 전체가 굵으면 소제목으로 바꾼다 */
+const plain = (s: string) => s.replace(/^\s*\*\*([^*\n]+)\*\*\s*:?\s*$/gm, '### $1').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/^(#{1,6})\s*[■▸]\s*/gm, '$1 ').replace(/^\s*▸\s*/gm, '### ')
 const NOTHING = /^[([*_-]*\s*(자료|내용)\s*없음[\])*_.]*$/
 const BOOK_LINE = /^책\s*전체\s*(한\s*줄|한줄)\s*요약$/, BOOK_POINTS = /^책\s*전체\s*핵심/
 
@@ -68,11 +70,13 @@ export function splitSummary(raw: string, targets: Target[]): Split {
   for (const line of raw.replace(/\r\n?/g, '\n').split('\n')) {
     if (/^\s*(```|~~~)/.test(line)) { fence = !fence; if (/^\s*`{3,}\s*(markdown|md)?\s*$/.test(line)) continue }   // 답 전체를 코드 칸에 넣어 준 경우도 읽는다
     if (/^\s*[(\[]?계속[)\]]?\s*$/.test(line)) continue   // 요청문이 시킨 '다음 답으로 이어짐' 표시
+    if (/^\s*[━─═]{3,}\s*$/.test(line)) continue   // 요청문이 시킨 구분선
     const h = headOf(line)
     if (h) {
       const open = (where: Where, keep = false) => { parts.push({ where, lines: keep ? [line] : [] }); depth = h.depth || depth }
-      if (h.strong && BOOK_LINE.test(h.text)) { open('line'); continue }
-      if (h.strong && BOOK_POINTS.test(h.text)) { open('points'); continue }
+      const big = h.strong || /^\s*■/.test(line)
+      if (big && BOOK_LINE.test(h.text)) { open('line'); continue }
+      if (big && BOOK_POINTS.test(h.text)) { open('points'); continue }
       const at = find(h)
       if (at >= 0) { open({ to: at }); last = at; continue }
       // 앞 장보다 깊은 제목은 그 장의 소제목. 같거나 높은 제목, 'N장' 표시가 있는데 못 찾은 제목은 새 묶음(미분류)
@@ -83,7 +87,7 @@ export function splitSummary(raw: string, targets: Target[]): Split {
   }
   const byId = new Map<number, string[]>(), out: Split = { matched: [], leftovers: [], oneLine: '', points: [], none: 0 }
   for (const p of parts) {
-    const text = tidy(p.lines)
+    const text = plain(tidy(p.lines))
     if (!text) continue
     if (p.where === null) out.leftovers.push(text)
     else if (NOTHING.test(text)) out.none++

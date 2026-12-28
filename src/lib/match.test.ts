@@ -28,10 +28,14 @@ describe('요약 배분', () => {
   })
   it('같은 장이 두 번 나오면 이어 붙인다', () => expect(ids('## 1장 땅의 시작\n가\n## 2장 물의 길\n나\n## 1장 땅의 시작\n다')[0]).toEqual(['b:가\n\n다', 'c:나']))
   it('코드 칸에 담긴 답도 읽는다', () => expect(ids('```markdown\n## 1장 땅의 시작\n가\n```')).toEqual([['b:가'], []]))
+  it('구분선과 특수문자로 꾸민 답을 읽고 굵게 표시는 걷어낸다', () => {
+    const s = splitSummary('━━━━━━\n## ■ 책 전체 한 줄 요약\n**한 줄**이다\n\n━━━━━━\n## ■ 책 전체 핵심\n- **가**: 나\n\n━━━━━━\n## ■ 1장 땅의 시작\n### ▸ 핵심 주장\n**흙**은 산다.\n**주요 내용**\n- **물**: 흐른다\n\n━━━━━━\n■ 2장 물의 길\n▸ 핵심\n끝\n', T)
+    expect(s).toEqual({ matched: [{ id: 'b', text: '### 핵심 주장\n흙은 산다.\n### 주요 내용\n- 물: 흐른다' }, { id: 'c', text: '### 핵심\n끝' }], leftovers: [], oneLine: '한 줄이다', points: ['가: 나'], none: 0 })
+  })
   it('어떤 글도 사라지지 않는다', () => {
     const raw = '머리\n## 1장 땅의 시작\n본문1\n**소제목**\n본문2\n#### 9장 어딘가\n본문3\n그냥 줄\n# 다른 책\n본문4\n### 2장 물의 길\n본문5', s = splitSummary(raw, T)
     const all = [...s.matched.map((m) => m.text), ...s.leftovers].join('\n')
-    for (const l of raw.split('\n').filter((x) => !/땅의 시작|물의 길/.test(x))) expect(all).toContain(l)
+    for (const l of raw.split('\n').filter((x) => !/땅의 시작|물의 길/.test(x))) expect(all).toContain(l.replaceAll('**', ''))
   })
   it('내려받은 Markdown 을 다시 붙여넣으면 같은 자리로 간다', () => {
     const md = toMarkdown({ title: '책', author: null, publisher: null, published_year: null, one_line_summary: '한 줄', key_points: ['가', '나'] }, T.map((t) => ({ ...t, summary: t.id === 'b' || t.id === 'f' ? '요약 ' + t.id : null })), [])

@@ -55,7 +55,7 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
               <li key={c.id} ref={c.id === first ? reveal : undefined} className={cn('border-t first:border-t-0', c.level === 1 && 'border-t-0 pt-3 first:pt-0')}>
                 <button type="button" aria-expanded={open === c.id} onClick={() => { setOpen(open === c.id ? null : c.id); setWrite(!c.summary || hasDraft(c.id)) }} className={cn('flex min-h-12 w-full items-center gap-2.5 py-2.5 text-left', c.level === 3 && 'pl-6')}>
                   {(c.level > 1 || c.summary) && <span aria-label={c.summary ? '요약 있음' : '요약 없음'} role="img" className={cn('grid size-[18px] shrink-0 place-items-center rounded-full', c.summary ? 'bg-up text-bg' : 'ring-1 ring-white/20 ring-inset')}>{c.summary && <Check className="size-3" strokeWidth={3} aria-hidden />}</span>}
-                  <span className={cn('min-w-0 flex-1 leading-5 break-words', c.level === 1 ? 'text-[13px] font-bold text-up' : c.level === 3 ? 'text-[13px]' : 'text-[15px]', c.summary ? 'font-semibold' : c.level > 1 && 'text-dim')}>{c.title}</span>
+                  <span className={cn('min-w-0 flex-1 leading-5 break-words', c.level === 1 ? 'text-[13px] font-bold text-up' : c.level === 3 ? 'text-[13px]' : c.summary ? 'text-[17px] leading-6' : 'text-[15px]', c.summary ? 'font-bold' : c.level > 1 && 'text-dim')}>{c.title}</span>
                   <ChevronDown className={cn('size-4 shrink-0 text-dim transition-transform', open === c.id && 'rotate-180')} aria-hidden />
                 </button>
                 {open === c.id && <div className="pb-4">{c.summary && !write ? <>
