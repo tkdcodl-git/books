@@ -1,4 +1,4 @@
-import { Area, Input } from '@/components/ui'
+import { Area, Input, ScanHint } from '@/components/ui'
 import type { BookDraft } from '@/lib/types'
 
 type Key = keyof BookDraft
@@ -35,7 +35,7 @@ export function BookFields({ form, onChange }: { form: BookForm; onChange: (f: B
       <Input label="ISBN" inputMode="numeric" {...bind('isbn13')} />
       <Input label="표지 이미지 주소" inputMode="url" {...bind('cover_url')} />
       <Area label="책소개" rows={5} {...bind('description')} />
-      <Area label="목차" rows={8} placeholder="목차를 그대로 붙여넣으세요. 한 줄에 하나씩이면 좋아요." {...bind('toc_raw')} />
+      <Area label="목차" rows={8} placeholder="목차를 그대로 붙여넣으세요. 한 줄에 하나씩이면 좋아요." {...bind('toc_raw')} /><ScanHint />
     </div>
   )
 }

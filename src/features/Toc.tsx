@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, Check, Merge, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ask, toast } from '@/components/feedback'
 import { Sheet } from '@/components/Sheet'
-import { Area, Button, Chips, Empty, IconButton, Input, Problem } from '@/components/ui'
+import { Area, Button, Chips, Empty, IconButton, Input, Problem, ScanHint } from '@/components/ui'
 import { say } from '@/data/client'
 import { saveChapters, saveToc, type SaveRow } from '@/data/outline'
 import { cn } from '@/lib/cn'
@@ -93,7 +93,7 @@ export function TocSheet({ open, book, raw, chapters, onClose, onSaved }: { open
   return (
     <Sheet open={open} onClose={onClose} locked={busy} title={chapters.length ? '장 목록 편집' : '장 목록 만들기'} footer={source ? <><Button onClick={() => (rows.length ? setSource(false) : onClose())}>취소</Button><Button kind="primary" disabled={!text.trim()} onClick={split}>나누기</Button></> : <><Button onClick={onClose} disabled={busy}>취소</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
       {source ? (
-        <div className="space-y-3"><Area label="목차 원문" rows={14} placeholder={'1부 …\n1장 …\n2장 …'} value={text} onChange={(e) => { setText(e.target.value); setErr('') }} /><Problem>{err}</Problem></div>
+        <div className="space-y-3"><Area label="목차 원문" rows={14} placeholder={'1부 …\n1장 …\n2장 …'} value={text} onChange={(e) => { setText(e.target.value); setErr('') }} /><ScanHint /><Problem>{err}</Problem></div>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2"><p className="text-[13px] font-semibold text-up">{countText(rows)}</p><Button small onClick={() => setSource(true)}>목차 원문</Button></div>

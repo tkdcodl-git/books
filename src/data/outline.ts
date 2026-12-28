@@ -7,11 +7,11 @@ const COLS = 'id,level,title,summary,summary_source,updated_at'
 export async function loadOutline(book: string): Promise<Outline> {
   const [c, n, b] = await Promise.all([
     db().from('chapters').select(COLS).eq('book_id', book).order('sort_order'),
-    db().from('notes').select('id,content').eq('book_id', book).eq('kind', 'unsorted').order('created_at').order('id'),
+    db().from('notes').select('id,content,kind,chapter_id').eq('book_id', book).order('created_at').order('id'),
     db().from('books').select('one_line_summary,key_points').eq('id', book).single(),
   ])
   for (const r of [c, n, b]) if (r.error) fail(r.error)
-  return { chapters: c.data as Chapter[], unsorted: n.data!, oneLine: b.data!.one_line_summary, points: b.data!.key_points as string[] }
+  return { chapters: c.data as Chapter[], unsorted: n.data!.filter((x) => x.kind === 'unsorted'), memos: n.data!.filter((x) => x.kind === 'memo'), oneLine: b.data!.one_line_summary, points: b.data!.key_points as string[] }
 }
 export interface SaveRow { id?: string; title: string; level: number; merged?: string[] }
 export async function saveChapters(book: string, rows: SaveRow[]): Promise<void> {
@@ -22,7 +22,7 @@ export async function saveToc(book: string, toc_raw: string): Promise<void> {
   const { error } = await db().from('books').update({ toc_raw }).eq('id', book)
   if (error) fail(error)
 }
-export interface Apply { items: { chapter_id: string; summary: string; mode: 'append' | 'replace'; was?: string }[]; leftovers?: string[]; used?: string[]; one_line?: string; points?: string[] }
+export interface Apply { items: { chapter_id: string; summary: string; mode: 'append' | 'replace'; was?: string }[]; leftovers?: string[]; source?: Origin; used?: string[]; one_line?: string; points?: string[] }
 export async function applySummaries(book: string, a: Apply): Promise<void> {
   const { error } = await db().rpc('books_apply_summaries', { book, ...a })
   if (error) fail(error)
@@ -41,6 +41,10 @@ export async function readChapter(id: string): Promise<Chapter | null> {
 }
 export async function saveWhole(book: string, one_line_summary: string | null, key_points: string[]): Promise<void> {
   const { error } = await db().from('books').update({ one_line_summary, key_points }).eq('id', book)
+  if (error) fail(error)
+}
+export async function saveMemo(book_id: string, m: { content: string; chapter_id: string | null }, id?: string): Promise<void> {
+  const t = db().from('notes'), { error } = await (id ? t.update(m).eq('id', id) : t.insert({ ...m, book_id, kind: 'memo' }))
   if (error) fail(error)
 }
 export async function deleteNote(id: string): Promise<void> {

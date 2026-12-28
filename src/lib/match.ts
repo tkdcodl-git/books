@@ -95,17 +95,25 @@ export function splitSummary(raw: string, targets: Target[]): Split {
 }
 
 /** Claude 등에 붙여넣을 요청문. 답의 제목을 위 splitSummary 가 그대로 읽는다 */
-export function requestText(book: { title: string; author: string | null }, rows: { title: string; level: number }[]): string {
+export function requestText(book: { title: string; author: string | null }, rows: { id?: string; title: string; level: number }[], memos?: { content: string; chapter_id: string | null }[]): string {
   const list = rows.map((r) => (r.level === 1 ? `\n[${r.title}]` : `${r.level === 3 ? '  ' : ''}- ${r.title}`)).join('\n').trim()
-  return `아래 책을 장별로 요약해 주세요.
+  // memos 가 있으면(빈 목록 포함) 메모와 함께 올린 사진만으로 요약하게 한다
+  const own = memos && [...rows.map((r) => ({ name: r.title, list: memos.filter((m) => m.chapter_id && m.chapter_id === r.id) })), { name: '장을 적지 않은 메모', list: memos.filter((m) => !rows.some((r) => r.id && r.id === m.chapter_id)) }]
+    .filter((g) => g.list.length).map((g) => `[${g.name}]\n${g.list.map((m) => `- ${m.content.trim().replace(/\n+/g, '\n  ')}`).join('\n')}`).join('\n\n')
+  return `${memos ? '제 메모와 함께 올린 사진을 바탕으로 아래' : '아래'} 책을 장별로 요약해 주세요.
 
 책: ${book.title}${book.author ? `\n저자: ${book.author}` : ''}
 
 목차:
 ${list}
 
-지켜 주세요:
-- 제가 드린 자료나 확실히 아는 내용만 요약하고, 모르는 장은 지어내지 말고 "자료 없음"이라고만 적어 주세요.
+${memos ? `${own ? `제 메모와 밑줄 친 문장:
+${own}
+
+` : ''}` : ''}지켜 주세요:
+${memos ? `- ${own ? '위 메모와 ' : ''}함께 올린 사진에 있는 내용만 요약해 주세요. 알고 있는 책 내용이라도 덧붙이지 마세요.
+- 메모나 사진이 어느 장의 것인지 보고 알맞은 장에 넣어 주세요. 알 수 없으면 "## 장을 모르는 내용" 아래에 모아 주세요.
+- 자료가 없는 장은 지어내지 말고 "자료 없음"이라고만 적어 주세요.` : '- 제가 드린 자료나 확실히 아는 내용만 요약하고, 모르는 장은 지어내지 말고 "자료 없음"이라고만 적어 주세요.'}
 - 장마다 핵심 주장과 근거를 3~6문장이나 글머리표로 정리해 주세요.
 - 장 제목은 "## "로 시작하고 위 목차의 제목을 글자 그대로 써 주세요. 장 안의 소제목은 "### "를 쓰세요.
 - 인사말이나 덧붙이는 말 없이 아래 형식으로만 답해 주세요.

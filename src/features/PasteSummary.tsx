@@ -10,6 +10,9 @@ import { cn } from '@/lib/cn'
 import { splitSummary } from '@/lib/match'
 import type { Outline } from '@/lib/types'
 
+/** 요청문을 복사한 책 — 돌아와 붙여넣는 글은 AI 요약으로 본다 */
+const ASKED = 'books.asked'
+export const asked = (book: string) => { try { localStorage.setItem(ASKED, book) } catch { /* 표시만 달라진다 */ } }
 const NONE = '', SKIP = 'skip'
 interface Piece { text: string; to: string }
 type Mode = 'append' | 'replace'
@@ -18,8 +21,8 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
   const [raw, setRaw] = useState(''), [pieces, setPieces] = useState<Piece[] | null>(null), [modes, setModes] = useState<Record<string, Mode>>({})
   const [line, setLine] = useState(''), [points, setPoints] = useState<string[]>([]), [none, setNone] = useState(0), [whole, setWhole] = useState<'use' | 'keep'>('use')
   const [busy, setBusy] = useState(false), [err, setErr] = useState('')
-  const { chapters } = outline, byId = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters])
-  useEffect(() => { if (open) { setRaw(''); setPieces(null); setModes({}); setErr('') } }, [open])
+  const [source, setSource] = useState<'ai' | 'paste'>('paste'), { chapters } = outline, byId = useMemo(() => new Map(chapters.map((c) => [c.id, c])), [chapters])
+  useEffect(() => { if (open) { setRaw(''); setPieces(null); setModes({}); setErr(''); setSource(localStorage.getItem(ASKED) === book ? 'ai' : 'paste') } }, [open])
 
   const split = () => {
     const s = splitSummary(raw, chapters)
@@ -33,7 +36,7 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
   const save = async () => {
     const texts = new Map<string, string[]>(), left: string[] = []
     for (const p of pieces!) if (p.to === NONE) left.push(p.text); else if (p.to !== SKIP) texts.set(p.to, [...(texts.get(p.to) ?? []), p.text])
-    const a: Apply = { items: [...texts].map(([id, t]) => ({ chapter_id: id, summary: t.join('\n\n'), mode: modes[id] ?? 'append', was: byId.get(id)!.summary ?? '' })), leftovers: left }
+    const a: Apply = { items: [...texts].map(([id, t]) => ({ chapter_id: id, summary: t.join('\n\n'), mode: modes[id] ?? 'append', was: byId.get(id)!.summary ?? '' })), leftovers: left, source }
     if (whole === 'use') { if (line) a.one_line = line; if (points.length) a.points = points }
     setBusy(true); setErr('')
     try { await applySummaries(book, a); onSaved(); onClose(); toast(left.length ? `장 ${texts.size}개에 넣고 ${left.length}개는 미분류로 남겼어요` : `장 ${texts.size}개에 넣었어요`) }
@@ -58,6 +61,7 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
       {!pieces ? <div className="space-y-3"><Area label="요약 전체" rows={14} value={raw} onChange={(e) => { setRaw(e.target.value); setErr('') }} placeholder={`## ${chapters.find((c) => c.level === 2)?.title ?? '1장'}\n요약…`} /><Problem>{err}</Problem></div> : (
         <div>
           <p className="text-[13px] font-semibold"><span className="text-up">장 {new Set(pieces.map((p) => p.to).filter((t) => t !== NONE && t !== SKIP)).size}개</span>{lost > 0 && <span className="text-gold"> · 미분류 {lost}개</span>}{none > 0 && <span className="text-dim"> · 자료 없음 {none}개</span>}</p>
+          <div className="mt-3 flex items-center gap-2"><span className="text-xs text-dim">작성 방식</span><Chips label="작성 방식" value={source} options={[['ai', 'AI 요약'], ['paste', '그 밖의 글']] as const} onChange={setSource} /></div>
           <Problem>{err}</Problem>
           <ul className="divide-y">{pieces.map((p, i) => [p, i] as const).sort((a, b) => Number(b[0].to === NONE) - Number(a[0].to === NONE) || a[1] - b[1]).map(([p, i]) => row(p, i))}</ul>
           {(line || points.length > 0) && (

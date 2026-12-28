@@ -33,8 +33,16 @@ function breakLines(raw: string): string[] {
   return lines
 }
 
+/** 사진에서 읽은 글: 쪽 번호만 있는 줄은 버리고, '1장' 과 제목이 두 줄로 갈라졌으면 잇는다 */
+function mend(lines: string[]): string[] {
+  const alone = (l: string) => /^[\s.·…\-]*\d{1,4}$/.test(l), out = lines.filter(alone).length >= 3 ? lines.filter((l) => !alone(l)) : lines
+  const bare = (l: string) => /^(제\s*)?\d+\s*장[.:]?$|^(chapter|챕터)\s*\d+[.:]?$/i.test(l), marks = out.flatMap((l, i) => (CHAP.test(l) ? [i] : []))
+  const split = marks.length >= 2 && marks.every((i) => bare(out[i]) && out[i + 1] && !CHAP.test(out[i + 1]) && !PART.test(out[i + 1]))
+  return split ? out.flatMap((l, i) => (marks.includes(i) ? [`${l} ${out[i + 1]}`] : marks.includes(i - 1) ? [] : [l])) : out
+}
+
 export function parseToc(raw: string): TocRow[] {
-  const lines = dropPages(breakLines(raw)).filter((l) => /[\p{L}\p{N}]/u.test(l) && !/^[<[(]?\s*(목차|차례|contents)\s*[>\])]?$/i.test(l))
+  const lines = mend(dropPages(breakLines(raw))).filter((l) => /[\p{L}\p{N}]/u.test(l) && !/^[<[(]?\s*(목차|차례|contents)\s*[>\])]?$/i.test(l))
   const has = (re: RegExp) => lines.some((l) => re.test(l))
   const chap = has(CHAP), num = lines.filter((l) => NUM.test(l) && !SECT.test(l)).length >= 2, part = has(PART)
   // 로마 숫자는 아래에 장·번호가 따로 있으면 부, 아니면 장

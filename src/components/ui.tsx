@@ -44,6 +44,8 @@ export function Area({ label, className, ...rest }: TextareaHTMLAttributes<HTMLT
 export function Select({ name, className, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { name: string }) {
   return <select aria-label={name} {...rest} className={cn(field, 'h-11 appearance-none px-2 text-center disabled:opacity-40', className)} />
 }
+/** 아이폰 기본 기능으로 책의 글자를 읽는 방법 */
+export const ScanHint = () => <p className="mt-1.5 text-xs leading-[18px] text-dim">아이폰은 빈칸을 길게 누르고 ‘텍스트 스캔’을 고르면 책을 비춰 글자를 넣을 수 있어요. ‘자동 완성’ 안에 있기도 해요.</p>
 export const Problem = ({ children }: { children: ReactNode }) => (children ? <p role="alert" className="text-[13px] leading-5 text-down">{children}</p> : null)
 
 export const Card = ({ className, children }: { className?: string; children: ReactNode }) => <section className={cn('rounded-card border border-white/[.07] bg-[#282828]/60 p-4', className)}>{children}</section>

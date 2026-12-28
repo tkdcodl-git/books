@@ -22,5 +22,6 @@ export interface Hit { id: string; isbn13: string | null; title: string; author:
 export type Origin = 'paste' | 'ai' | 'manual'
 export const ORIGIN: Record<Origin, string> = { paste: '붙여넣기', ai: 'AI', manual: '직접 작성' }
 export interface Chapter { id: string; level: number; title: string; summary: string | null; summary_source: Origin | null; updated_at: string }
+export interface Memo { id: string; content: string; chapter_id: string | null }
 /** 한 책의 목차·요약 전체. unsorted = 어느 장인지 정하지 못한 글 */
-export interface Outline { chapters: Chapter[]; unsorted: { id: string; content: string }[]; oneLine: string | null; points: string[] }
+export interface Outline { chapters: Chapter[]; unsorted: { id: string; content: string }[]; memos: Memo[]; oneLine: string | null; points: string[] }
