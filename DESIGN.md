@@ -100,7 +100,7 @@
 | 스타일 | Tailwind v4, shadcn/ui(Radix) | 같음 |
 | 상태·차트·움직임 | Zustand, Chart.js, motion | 같음 |
 | 유리 효과 | 별도 WebGL 유리 키트 | 가져오지 않고 CSS로 같은 색·테두리·흐림만 재현 |
-| Supabase | 브라우저에서 공개 키로 연결 | 계획 승인 후 확정 |
-| 로그인 | 없음 | 없음 |
+| Supabase | 브라우저에서 공개 키로 연결 | 같은 방식. `ledger` 프로젝트를 함께 쓰고 기존 테이블은 건드리지 않음 |
+| 로그인 | 없음 | 없음. 기기마다 처음 한 번 비밀번호 |
 | PWA | `manifest.json`, 세로 고정, 캐시하지 않는 서비스 워커 | 같은 구성, 별도 아이콘 |
 | 배포 | Vercel, `version.json`으로 새 버전 알림 | 같음 + `/api` 함수 |

@@ -1,0 +1,72 @@
+@import "tailwindcss";
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+
+/* 색·글꼴 기준은 DESIGN.md */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Apple SD Gothic Neo', 'Pretendard', 'Pretendard Variable', system-ui, 'Noto Sans KR', sans-serif;
+  --color-bg: #13181C;
+  --color-surface: #1B2025;
+  --color-card: #252A2E;
+  --color-pop: #2B3135;
+  --color-tab: #39483E;
+  --color-fg: #E8ECEF;
+  --color-dim: #8E979E;
+  --color-line: rgb(255 255 255 / 0.08);
+  --color-up: #92BF88;
+  --color-down: #E3808D;
+  --color-blue: #849CC0;
+  --color-gold: #E4CC90;
+  --radius-field: 18px;
+  --radius-card: 22px;
+  --ease-fold: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  * { border-color: var(--color-line); }
+  html { color-scheme: dark; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100dvh; background: var(--color-bg); color: var(--color-fg); font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; overscroll-behavior-y: none; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; }
+  input[type='search'] { -webkit-appearance: none; appearance: none; }
+  input[type='search']::-webkit-search-cancel-button { display: none; }
+  select option { background: var(--color-pop); color: var(--color-fg); }
+  :focus-visible { outline: 2px solid color-mix(in srgb, var(--color-up) 70%, transparent); outline-offset: 2px; }
+}
+
+/* 누르면 살짝 들어갔다 돌아온다 */
+@utility press {
+  transition: scale 300ms cubic-bezier(0.3, 1.6, 0.5, 1), background-color 150ms, color 150ms, opacity 150ms;
+  &:active:not(:disabled) { scale: 0.95; transition: scale 100ms ease-out; }
+}
+/* 보이는 크기는 작아도 누르는 자리는 44px */
+@utility hit { position: relative; &::after { content: ''; position: absolute; inset: 50% 0 auto; height: 44px; min-width: 44px; left: 50%; width: 100%; transform: translate(-50%, -50%); } }
+
+/* 폰의 창은 아래 서랍, PC 는 가운데 카드. --kb = 키보드 높이(Sheet.tsx 가 넣는다) */
+.shade { animation: fade 200ms ease-out; }
+.shade[data-state='closed'] { animation: fade 160ms ease-in reverse forwards; }
+.sheet {
+  inset: auto 0 var(--kb, 0px) 0; max-height: calc(100dvh - var(--kb, 0px) - env(safe-area-inset-top) - 1.5rem);
+  border-radius: 22px 22px 0 0; background: color-mix(in srgb, var(--color-card) 95%, #000);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 -14px 44px rgb(0 0 0 / 0.38); animation: rise 340ms var(--ease-fold);
+}
+.sheet[data-state='closed'] { animation: rise 200ms ease-in reverse forwards; }
+.dialog {
+  top: 50%; left: 50%; translate: -50% -50%; width: min(calc(100vw - 2rem), 360px); border-radius: 22px; background: var(--color-card);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 48px rgb(0 0 0 / 0.45); animation: pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.dialog[data-state='closed'] { animation: pop 140ms ease-in reverse forwards; }
+@media (min-width: 769px) {
+  .sheet {
+    inset: 50% auto auto 50%; translate: -50% -50%; width: min(calc(100vw - 2rem), 560px); max-height: min(calc(100dvh - 4rem), 820px); border-radius: 22px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1), 0 18px 48px rgb(0 0 0 / 0.45); animation-name: pop;
+  }
+}
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { transform: translateY(100%); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.95); } }
+@keyframes toast { from { opacity: 0; transform: translateY(14px) scale(0.96); } }
+.toast { animation: toast 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }
