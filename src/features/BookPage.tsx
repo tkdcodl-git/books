@@ -10,13 +10,13 @@ import { back } from '@/lib/route'
 import type { Book, BookText, Reading } from '@/lib/types'
 import { BookFields, bookOf, formOf, type BookForm } from './BookFields'
 import { OutlineTab } from './Outline'
-import { editReading, newReading, ReadingFields, readingOf, type ReadingForm } from './ReadingFields'
+import { ReadingSheet } from './ReadingSheet'
 
 const TABS = [['about', '책소개'], ['toc', '목차·요약'], ['log', '독서 이력']] as const
 
-export function BookPage({ id }: { id: string }) {
+export function BookPage({ id, at }: { id: string; at?: string }) {
   const { state, books, load, deleteBook } = useBooks(), book = books.find((b) => b.id === id)
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>('about')
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>(at === 'log' ? 'log' : at ? 'toc' : 'about')
   const [text, setText] = useState<BookText | 'error' | null>(null), [edit, setEdit] = useState(false)
   const fetchText = useCallback(() => { let on = true; setText(null); loadText(id).then((t) => on && setText(t), (e) => { console.error(e); if (on) setText('error') }); return () => { on = false } }, [id])
   const have = !!book
@@ -34,7 +34,7 @@ export function BookPage({ id }: { id: string }) {
   const ready = (show: (t: BookText) => ReactNode) => text === null ? loading : text === 'error' ? <Empty icon={TriangleAlert} title="내용을 불러오지 못했어요" action={<Button small onClick={fetchText}>다시 시도</Button>} /> : show(text)
   return (
     <div className="space-y-4">
-      <div className="-mt-1 flex items-center justify-between"><button type="button" onClick={back} className="press -ml-1 flex h-11 items-center gap-0.5 pr-3 text-[15px] font-semibold"><ChevronLeft className="size-5" aria-hidden />서재</button>
+      <div className="-mt-1 flex items-center justify-between"><button type="button" onClick={back} className="press -ml-1 flex h-11 items-center gap-0.5 pr-3 text-[15px] font-semibold"><ChevronLeft className="size-5" aria-hidden />뒤로</button>
         <div className="-mr-2 flex gap-1"><IconButton icon={Pencil} label="책 정보 수정" onClick={() => setEdit(true)} disabled={!text || text === 'error'} className="disabled:opacity-40" /><IconButton icon={Trash2} label="책 삭제" onClick={remove} /></div></div>
       <div className="flex gap-4">
         <Cover src={book.cover_url} title={book.title} className="w-28 self-start min-[769px]:w-36" />
@@ -46,7 +46,7 @@ export function BookPage({ id }: { id: string }) {
       </div>
       <Chips label="책 상세" value={tab} options={TABS} onChange={setTab} />
       {tab === 'about' && <Card>{ready((t) => t.description ? <p className="text-[15px] leading-7 whitespace-pre-line">{t.description}</p> : <Empty title="책소개가 없어요" action={<Button small onClick={() => setEdit(true)}>책소개 입력</Button>} />)}</Card>}
-      {tab === 'toc' && ready((t) => <OutlineTab book={book} raw={t.toc_raw} onRaw={(toc_raw) => setText({ ...t, toc_raw: toc_raw.trim() ? toc_raw : null })} />)}
+      {tab === 'toc' && ready((t) => <OutlineTab book={book} first={at} raw={t.toc_raw} onRaw={(toc_raw) => setText({ ...t, toc_raw: toc_raw.trim() ? toc_raw : null })} />)}
       {tab === 'log' && <Log book={book} />}
       {book.source_url && <Source href={book.source_url} />}
       {text && text !== 'error' && <EditBook open={edit} book={book} text={text} onClose={() => setEdit(false)} onSaved={setText} />}
@@ -69,21 +69,8 @@ function EditBook({ open, book, text, onClose, onSaved }: { open: boolean; book:
 }
 
 function Log({ book }: { book: Book }) {
-  const list = useBooks((s) => s.readings[book.id]) ?? [], { saveReading, deleteReading } = useBooks.getState()
-  const [open, setOpen] = useState(false), [target, setTarget] = useState<Reading | null>(null), [form, setForm] = useState<ReadingForm>(newReading), [busy, setBusy] = useState(false), [err, setErr] = useState('')
-  const show = (r: Reading | null) => { setTarget(r); setForm(r ? editReading(r) : newReading()); setErr(''); setOpen(true) }
-  const save = async () => {
-    const r = readingOf(form)
-    if (typeof r === 'string') { setErr(r); return }
-    setBusy(true); setErr('')
-    try { await saveReading(book.id, r, target?.id); setOpen(false); toast('저장했어요') }
-    catch (e) { setErr(say(e, '저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.')) } finally { setBusy(false) }
-  }
-  const remove = async () => {
-    if (!target || !(await ask('이 이력을 삭제할까요?', '별점과 감상도 함께 지워지고 되돌릴 수 없어요. 책은 남아요.'))) return
-    setBusy(true)
-    try { await deleteReading(target); setOpen(false); toast('삭제했어요') } catch (e) { setErr(say(e, '삭제하지 못했어요. 다시 시도해 주세요.')) } finally { setBusy(false) }
-  }
+  const list = useBooks((s) => s.readings[book.id]) ?? [], [open, setOpen] = useState(false), [target, setTarget] = useState<Reading | null>(null)
+  const show = (r: Reading | null) => { setTarget(r); setOpen(true) }
   return (
     <Card>
       <Title action={<Button small onClick={() => show(null)}><Plus className="size-4" aria-hidden />이력 추가</Button>}>독서 이력</Title>
@@ -94,10 +81,7 @@ function Log({ book }: { book: Book }) {
             {r.review && <span className="mt-1.5 block text-[13px] leading-5 whitespace-pre-line text-dim">{r.review}</span>}
           </button></li>))}</ul>
       )}
-      <Sheet open={open} onClose={() => setOpen(false)} locked={busy} title={target ? '이력 수정' : '이력 추가'}
-        footer={<>{target && <Button kind="dangerText" onClick={remove} disabled={busy}>삭제</Button>}<Button onClick={() => setOpen(false)} disabled={busy}>취소</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></>}>
-        <div className="space-y-4"><ReadingFields form={form} onChange={(f) => { setForm(f); setErr('') }} /><Problem>{err}</Problem></div>
-      </Sheet>
+      <ReadingSheet open={open} book={book.id} target={target} onClose={() => setOpen(false)} />
     </Card>
   )
 }

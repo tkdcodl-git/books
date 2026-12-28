@@ -98,7 +98,7 @@
 | 언어·화면 | TypeScript, React 19 | 같음 |
 | 빌드 | Vite 6 (npm 패키지, CDN 아님) | 같음 |
 | 스타일 | Tailwind v4, shadcn/ui(Radix) | 같음 |
-| 상태·차트·움직임 | Zustand, Chart.js, motion | 같음 |
+| 상태·차트·움직임 | Zustand, Chart.js, motion | Zustand. 차트는 한 가지 색 막대뿐이라 CSS로 그림 |
 | 유리 효과 | 별도 WebGL 유리 키트 | 가져오지 않고 CSS로 같은 색·테두리·흐림만 재현 |
 | Supabase | 브라우저에서 공개 키로 연결 | 같은 방식. `ledger` 프로젝트를 함께 쓰고 기존 테이블은 건드리지 않음 |
 | 로그인 | 없음 | 없음. 기기마다 처음 한 번 비밀번호 |

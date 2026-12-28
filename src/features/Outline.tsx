@@ -9,14 +9,19 @@ import { DRAFT, say } from '@/data/client'
 import { applySummaries, deleteNote, loadOutline, readChapter, saveWhole, writeSummary } from '@/data/outline'
 import { cn } from '@/lib/cn'
 import { requestText, toMarkdown } from '@/lib/match'
+import { saveFile } from '@/lib/save'
 import { ORIGIN, type Book, type Chapter, type Outline } from '@/lib/types'
 import { PasteSummary } from './PasteSummary'
 import { TocSheet } from './Toc'
 
 const copy = async (text: string, done: string) => { try { await navigator.clipboard.writeText(text); toast(done) } catch { toast('복사하지 못했어요. 다시 눌러 주세요.') } }
 
-export function OutlineTab({ book, raw, onRaw }: { book: Book; raw: string | null; onRaw: (raw: string) => void }) {
-  const [data, setData] = useState<Outline | 'error' | null>(null), [sheet, setSheet] = useState<'toc' | 'paste' | 'whole' | null>(null), [open, setOpen] = useState<string | null>(null), [write, setWrite] = useState(false)
+/** 검색에서 넘어온 장으로 한 번만 내려간다 */
+const seen = new WeakSet<Element>()
+const reveal = (el: HTMLLIElement | null) => { if (el && !seen.has(el)) { seen.add(el); el.scrollIntoView({ block: 'center' }) } }
+
+export function OutlineTab({ book, first, raw, onRaw }: { book: Book; /** 처음에 펼칠 장 */ first?: string; raw: string | null; onRaw: (raw: string) => void }) {
+  const [data, setData] = useState<Outline | 'error' | null>(null), [sheet, setSheet] = useState<'toc' | 'paste' | 'whole' | null>(null), [open, setOpen] = useState<string | null>(first ?? null), [write, setWrite] = useState(false)
   const load = useCallback(() => loadOutline(book.id).then(setData, (e) => { console.error(e); setData((d) => d ?? 'error'); toast(say(e, '목차를 불러오지 못했어요.')) }), [book.id])
   useEffect(() => { void load() }, [load])
   if (data === null) return <Card><div role="status" aria-label="불러오는 중" className="space-y-3">{[1, 2, 3, 4].map((i) => <Bone key={i} className="h-5" />)}</div></Card>
@@ -25,10 +30,7 @@ export function OutlineTab({ book, raw, onRaw }: { book: Book; raw: string | nul
   const { chapters, unsorted } = data, units = chapters.filter((c) => c.level === 2), full = chapters.filter((c) => c.summary).length
   const patch = (c: Chapter) => setData((d) => (d && d !== 'error' ? { ...d, chapters: d.chapters.map((x) => (x.id === c.id ? c : x)) } : d))
   const markdown = () => toMarkdown({ ...book, one_line_summary: data.oneLine, key_points: data.points }, chapters, unsorted.map((u) => u.content))
-  const download = () => {
-    const a = document.createElement('a'), url = URL.createObjectURL(new Blob([markdown()], { type: 'text/markdown;charset=utf-8' }))
-    a.href = url; a.download = `${book.title.replace(/[\\/:*?"<>|]/g, ' ').trim().slice(0, 60)}.md`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000)
-  }
+  const download = () => saveFile(`${book.title.slice(0, 60)}.md`, markdown(), 'text/markdown')
   const show = (s: typeof sheet) => { setOpen(null); setWrite(false); setSheet(s) }   // 쓰던 글은 닫히면서 저장된다
   const has = full > 0 || unsorted.length > 0 || !!data.oneLine || data.points.length > 0
   return (
@@ -48,7 +50,7 @@ export function OutlineTab({ book, raw, onRaw }: { book: Book; raw: string | nul
           <>
             <Title action={<div className="flex gap-1">{has && <><IconButton icon={Copy} label="Markdown 복사" onClick={() => copy(markdown(), 'Markdown으로 복사했어요')} /><IconButton icon={Download} label="Markdown 내려받기" onClick={download} /></>}<IconButton icon={Pencil} label="장 목록 편집" onClick={() => show('toc')} /></div>}>목차 <span className="ml-1 text-xs font-semibold text-dim">요약 {units.filter((c) => c.summary).length}/{units.length}장</span></Title>
             <ul>{chapters.map((c) => (
-              <li key={c.id} className={cn('border-t first:border-t-0', c.level === 1 && 'border-t-0 pt-3 first:pt-0')}>
+              <li key={c.id} ref={c.id === first ? reveal : undefined} className={cn('border-t first:border-t-0', c.level === 1 && 'border-t-0 pt-3 first:pt-0')}>
                 <button type="button" aria-expanded={open === c.id} onClick={() => { setOpen(open === c.id ? null : c.id); setWrite(!c.summary || hasDraft(c.id)) }} className={cn('flex min-h-12 w-full items-center gap-2.5 py-2.5 text-left', c.level === 3 && 'pl-6')}>
                   {(c.level > 1 || c.summary) && <span aria-label={c.summary ? '요약 있음' : '요약 없음'} role="img" className={cn('grid size-[18px] shrink-0 place-items-center rounded-full', c.summary ? 'bg-up text-bg' : 'ring-1 ring-white/20 ring-inset')}>{c.summary && <Check className="size-3" strokeWidth={3} aria-hidden />}</span>}
                   <span className={cn('min-w-0 flex-1 leading-5 break-words', c.level === 1 ? 'text-[13px] font-bold text-up' : c.level === 3 ? 'text-[13px]' : 'text-[15px]', c.summary ? 'font-semibold' : c.level > 1 && 'text-dim')}>{c.title}</span>

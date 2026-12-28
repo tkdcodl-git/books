@@ -1,25 +1,30 @@
-import { Library as Books, Plus, Settings as Gear, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChartNoAxesColumn, Library as Books, Plus, Settings as Gear, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Feedback } from '@/components/feedback'
+import { Bone, Button, Empty } from '@/components/ui'
 import { useBooks } from '@/data/store'
 import { AddBook } from '@/features/AddBook'
 import { BookPage } from '@/features/BookPage'
+import { Dashboard } from '@/features/Dashboard'
 import { Gate } from '@/features/Gate'
-import { Library } from '@/features/Library'
+import { History } from '@/features/History'
+import { GRID, Library } from '@/features/Library'
 import { Settings } from '@/features/Settings'
 import { cn } from '@/lib/cn'
 import { go, parse, useHash } from '@/lib/route'
 
-const TABS: { id: 'library' | 'settings'; name: string; icon: LucideIcon }[] = [{ id: 'library', name: '서재', icon: Books }, { id: 'settings', name: '설정', icon: Gear }]
+const TABS: { id: 'home' | 'library' | 'history' | 'settings'; name: string; icon: LucideIcon }[] = [{ id: 'home', name: '대시보드', icon: ChartNoAxesColumn }, { id: 'library', name: '서재', icon: Books }, { id: 'history', name: '이력', icon: CalendarDays }, { id: 'settings', name: '설정', icon: Gear }]
 
 export const App = () => <><Gate><Shell /></Gate><Feedback /></>
 
 function Shell() {
   const hash = useHash(), route = parse(hash), [add, setAdd] = useState(false)
-  const load = useBooks((s) => s.load)
+  const load = useBooks((s) => s.load), state = useBooks((s) => s.state)
   useEffect(() => { void load() }, [load])
   useEffect(() => { setAdd(false); scrollTo(0, 0) }, [hash])
-  const tab = route.page === 'settings' ? 'settings' : 'library'
+  const tab = route.page === 'book' ? 'library' : route.page, onAdd = () => setAdd(true)
+  const wait = <div role="status" aria-label="불러오는 중" className={GRID}>{Array.from({ length: 9 }, (_, i) => <div key={i} className="space-y-2"><Bone className="aspect-[2/3]" /><Bone className="h-3 w-4/5" /></div>)}</div>
+  const broken = <Empty icon={TriangleAlert} title="책을 불러오지 못했어요" action={<Button small onClick={load}>다시 시도</Button>}>인터넷 연결을 확인하고 다시 시도해 주세요.</Empty>
   const tabs = (phone: boolean) => TABS.map(({ id, name, icon: Icon }) => {
     const on = id === tab
     return (
@@ -39,9 +44,9 @@ function Shell() {
         </div>
       </header>
       <main className="mx-auto max-w-[1200px] px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+9rem)] min-[769px]:px-6 min-[769px]:pt-6 min-[769px]:pb-16">
-        {route.page === 'book' ? <BookPage key={route.id} id={route.id} /> : route.page === 'settings' ? <Settings /> : <Library onAdd={() => setAdd(true)} />}
+        {route.page === 'book' ? <BookPage key={hash} id={route.id} at={route.at} /> : route.page === 'settings' ? <Settings /> : state === 'error' ? broken : state !== 'ready' ? wait : route.page === 'history' ? <History /> : route.page === 'library' ? <Library onAdd={onAdd} /> : <Dashboard onAdd={onAdd} />}
       </main>
-      {route.page === 'library' && <button type="button" aria-label="책 추가" onClick={() => setAdd(true)} className="press fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 grid size-14 place-items-center rounded-full bg-up text-bg shadow-[0_16px_48px_rgb(0_0_0/.38)] min-[769px]:hidden"><Plus className="size-6" aria-hidden /></button>}
+      {(route.page === 'library' || route.page === 'home') && <button type="button" aria-label="책 추가" onClick={() => setAdd(true)} className="press fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 grid size-14 place-items-center rounded-full bg-up text-bg shadow-[0_16px_48px_rgb(0_0_0/.38)] min-[769px]:hidden"><Plus className="size-6" aria-hidden /></button>}
       <nav aria-label="화면" className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t bg-surface/75 px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)] backdrop-blur-[8px] backdrop-saturate-150 min-[769px]:hidden">{tabs(true)}</nav>
       <AddBook open={add} onClose={() => setAdd(false)} />
     </div>

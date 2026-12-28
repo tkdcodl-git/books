@@ -12,14 +12,15 @@ export const fail = (e: PostgrestError): never => {
   if (e.code === '42501') throw new UserError('이 기기는 잠겨 있어요. 새로고침하고 비밀번호를 입력해 주세요.')
   if (e.code === '23514') throw new UserError('입력한 값을 확인해 주세요.')
   if (e.code === 'BK409') throw new UserError('그사이 다른 곳에서 요약이 바뀌었어요. 창을 닫고 다시 시도해 주세요.')
+  if (e.code === 'BK422') throw new UserError('백업 파일의 내용이 올바르지 않아요.')
   if (e.code === 'BK404') throw new UserError('서재에 없는 책이에요.')
   throw new Error(e.message)
 }
 /** 한 번에 1,000행까지만 오므로 끝까지 이어 받는다 */
-async function all<T>(table: string, cols: string): Promise<T[]> {
+export async function all<T>(table: string, cols: string, by = 'created_at'): Promise<T[]> {
   const out: T[] = []
   for (;;) {
-    const { data, error } = await db().from(table).select(cols).order('created_at', { ascending: false }).order('id').range(out.length, out.length + 999)
+    const { data, error } = await db().from(table).select(cols).order(by, { ascending: false }).order('id').range(out.length, out.length + 999)
     if (error) fail(error)
     out.push(...(data as T[]))
     if (data!.length < 1000) return out
