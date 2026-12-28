@@ -20,7 +20,14 @@ export const App = () => <><Gate><Shell /></Gate><Feedback /></>
 function Shell() {
   const hash = useHash(), route = parse(hash), [add, setAdd] = useState(false)
   const load = useBooks((s) => s.load), state = useBooks((s) => s.state)
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    void load()
+    // 홈 화면 앱은 며칠씩 떠 있다 → 5분 넘게 떠났다 돌아오면 다른 기기에서 바뀐 것을 조용히 받는다
+    let left = 0
+    const turn = () => { if (document.visibilityState === 'hidden') left = Date.now(); else if (left && Date.now() - left > 300_000) void load() }
+    document.addEventListener('visibilitychange', turn)
+    return () => document.removeEventListener('visibilitychange', turn)
+  }, [load])
   useEffect(() => { setAdd(false); scrollTo(0, 0) }, [hash])
   const tab = route.page === 'book' ? 'library' : route.page, onAdd = () => setAdd(true)
   const wait = <div role="status" aria-label="불러오는 중" className={GRID}>{Array.from({ length: 9 }, (_, i) => <div key={i} className="space-y-2"><Bone className="aspect-[2/3]" /><Bone className="h-3 w-4/5" /></div>)}</div>
@@ -29,7 +36,7 @@ function Shell() {
     const on = id === tab
     return (
       <button key={id} type="button" aria-current={on ? 'page' : undefined} aria-label={name} onClick={() => go(`#/${id}`)}
-        className={cn('press inline-flex items-center justify-center gap-1.5 rounded-full border border-transparent text-[13px] font-semibold', phone ? 'h-11 flex-1' : 'h-9 px-4', on ? 'border-up/40 bg-tab text-up' : 'text-dim')}>
+        className={cn('press inline-flex items-center justify-center gap-1.5 rounded-full border border-transparent text-[13px] font-semibold', phone ? cn('h-11', on ? 'flex-[1.5]' : 'flex-1') : 'hit h-9 px-4', on ? 'border-up/40 bg-tab text-up' : 'text-dim')}>
         <Icon className="size-5" aria-hidden />{(on || !phone) && name}
       </button>
     )
@@ -40,7 +47,7 @@ function Shell() {
         <div className="mx-auto flex h-11 max-w-[1200px] items-center gap-4 px-4 min-[769px]:h-14 min-[769px]:px-6">
           <p className="flex flex-1 items-center gap-2 text-[17px] font-extrabold tracking-tight"><i aria-hidden className="size-3.5 rounded-[5px] bg-[conic-gradient(from_210deg,#B7A4FF,#5B8CFF,var(--color-up),#7DB4FF,#B7A4FF)]" />독서관리</p>
           <nav aria-label="화면" className="hidden rounded-full bg-surface p-1 min-[769px]:flex">{tabs(false)}</nav>
-          <button type="button" onClick={() => setAdd(true)} className="press hidden h-9 items-center gap-1.5 rounded-full bg-up px-4 text-[13px] font-semibold text-bg min-[769px]:inline-flex"><Plus className="size-4" aria-hidden />책 추가</button>
+          <button type="button" onClick={() => setAdd(true)} className="press hit hidden h-9 items-center gap-1.5 rounded-full bg-up px-4 text-[13px] font-semibold text-bg min-[769px]:inline-flex"><Plus className="size-4" aria-hidden />책 추가</button>
         </div>
       </header>
       <main className="mx-auto max-w-[1200px] px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+9rem)] min-[769px]:px-6 min-[769px]:pt-6 min-[769px]:pb-16">
