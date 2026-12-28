@@ -14,6 +14,8 @@
   --color-line: rgb(255 255 255 / 0.08);
   --color-up: #EC9A86;
   --color-down: #F59BB4;
+  --color-point: #C43C22;
+  --color-on: #FFFFFF;
   --color-danger: #BE2F55;
   --color-blue: #849CC0;
   --color-gold: #E4CC90;
@@ -22,8 +24,9 @@
   --ease-fold: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* 색 묶음(lib/look.ts). 고르지 않으면 '먹'. white 는 겹쳐 밝히는 막이라 밝은 '종이' 에서는 어두운 색으로 바꾼다 */
-[data-look='ink'] { --color-bg: #171614; --color-surface: #1F1E1B; --color-card: #2C2A27; --color-pop: #363430; --color-tab: #413E36; --color-fg: #EEECE6; --color-dim: #A09D96; --color-up: #E6DFCF; --color-blue: #9FB6D6; --color-gold: #E2BE72; --color-down: #F0A0AC; }
+/* 색 묶음(lib/look.ts). 고르지 않으면 '먹'. point 는 주요 버튼 바탕, on 은 그 위 글자. white 는 겹쳐 밝히는 막이라 밝은 '종이' 에서는 어두운 색으로 바꾼다 */
+[data-look] { --color-point: var(--color-up); --color-on: var(--color-bg); }
+[data-look='ink'] { --color-bg: #171614; --color-surface: #1F1E1B; --color-card: #2C2A27; --color-pop: #363430; --color-tab: #413E36; --color-fg: #EEECE6; --color-dim: #A09D96; --color-up: #E6DFCF; --color-blue: #9FB6D6; --color-gold: #E2BE72; --color-down: #F0A0AC; --color-point: #C43C22; --color-on: #FFFFFF; }
 [data-look='blue'] { --color-bg: #11161F; --color-surface: #18202C; --color-card: #222C3A; --color-pop: #2A3546; --color-tab: #27395A; --color-fg: #E7ECF4; --color-dim: #8F9CB0; --color-up: #8FB4F2; --color-blue: #8FCFC6; --color-gold: #E8CC8C; --color-down: #F3A0B4; }
 [data-look='lilac'] { --color-bg: #17151D; --color-surface: #1F1C28; --color-card: #2B2736; --color-pop: #352F43; --color-tab: #3D3355; --color-fg: #EEEBF4; --color-dim: #9E97AD; --color-up: #C3AEF2; --color-blue: #92BEDF; --color-gold: #E9CF96; --color-down: #F5A3BC; }
 [data-look='sea'] { --color-bg: #0F191B; --color-surface: #152225; --color-card: #1E2F33; --color-pop: #263B40; --color-tab: #1F4247; --color-fg: #E5EFEF; --color-dim: #8AA0A2; --color-up: #7FCBC7; --color-blue: #9DB4E3; --color-gold: #E9CC8A; --color-down: #F4A2AE; }

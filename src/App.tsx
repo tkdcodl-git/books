@@ -47,14 +47,14 @@ function Shell() {
         <div className="mx-auto flex h-11 max-w-[1200px] items-center gap-4 px-4 min-[769px]:h-14 min-[769px]:px-6">
           <p className="flex flex-1 items-center gap-2 text-[17px] font-extrabold tracking-tight"><i aria-hidden className="size-3.5 rounded-[5px] bg-[conic-gradient(from_210deg,var(--color-blue),var(--color-up),var(--color-gold),var(--color-blue))]" />독서관리</p>
           <Tabs tabs={TABS} at={tab} onGo={onTab} className="hidden rounded-full bg-surface p-1 min-[769px]:flex" />
-          <button type="button" onClick={onAdd} className="press hit hidden h-9 items-center gap-1.5 rounded-full bg-up px-4 text-[13px] font-semibold text-bg min-[769px]:inline-flex"><Plus className="size-4" aria-hidden />책 추가</button>
+          <button type="button" onClick={onAdd} className="press hit hidden h-9 items-center gap-1.5 rounded-full bg-point px-4 text-[13px] font-semibold text-on min-[769px]:inline-flex"><Plus className="size-4" aria-hidden />책 추가</button>
         </div>
         <div aria-hidden className="pointer-events-none absolute top-full left-1/2 -ml-[17px] h-px w-[34px]"><svg ref={mark} className="h-[130px] w-[34px] overflow-visible"><path className="fill-up" /></svg></div>
       </header>
       <main ref={main} className="mx-auto max-w-[1200px] px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+9rem)] min-[769px]:px-6 min-[769px]:pt-6 min-[769px]:pb-16">
         {route.page === 'book' ? <BookPage key={hash} id={route.id} at={route.at} /> : route.page === 'settings' ? <Settings /> : route.page === 'search' ? <Search onPick={(form, manual) => { setPicked({ form, manual }); setAdd(true) }} instead={state === 'error' ? broken : state !== 'ready' ? wait : undefined} /> : state === 'error' ? broken : state !== 'ready' ? wait : route.page === 'history' ? <History /> : route.page === 'library' ? <Library onAdd={onAdd} /> : <Dashboard onAdd={onAdd} />}
       </main>
-      {(route.page === 'library' || route.page === 'home') && <button type="button" aria-label="책 추가" onClick={onAdd} className="press fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 grid size-14 place-items-center rounded-full bg-up text-bg shadow-[0_16px_48px_rgb(0_0_0/.38)] min-[769px]:hidden"><Glass className="size-6" aria-hidden /></button>}
+      {(route.page === 'library' || route.page === 'home') && <button type="button" aria-label="책 추가" onClick={onAdd} className="press fixed right-4 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-20 grid size-14 place-items-center rounded-full bg-point text-on shadow-[0_16px_48px_rgb(0_0_0/.38)] min-[769px]:hidden"><Glass className="size-6" aria-hidden /></button>}
       <Tabs phone tabs={TABS} at={tab} onGo={onTab} className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t bg-surface/75 px-2 pt-1 pb-[calc(env(safe-area-inset-bottom)+0.25rem)] backdrop-blur-[8px] backdrop-saturate-150 min-[769px]:hidden" />
       <AddBook open={add} picked={picked} onClose={() => setAdd(false)} />
     </div>

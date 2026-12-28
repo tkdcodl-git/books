@@ -5,7 +5,7 @@ import { burst } from '@/lib/motion'
 import { STATUS, type Status } from '@/lib/types'
 
 const KIND = {
-  primary: 'bg-up text-bg', secondary: 'bg-white/10 text-fg', danger: 'bg-danger text-[#fff]', dangerText: 'bg-white/10 text-down',
+  primary: 'bg-point text-on', secondary: 'bg-white/10 text-fg', danger: 'bg-danger text-[#fff]', dangerText: 'bg-white/10 text-down',
 }
 /** 주요 버튼은 busy 동안 책으로 오므라들어 책장을 넘기고, 'done' 이면 저장했다고 펼쳐진다 */
 export function Button({ kind = 'secondary', small, busy, className, children, disabled, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { kind?: keyof typeof KIND; small?: boolean; busy?: boolean | 'done' }) {

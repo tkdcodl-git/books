@@ -83,8 +83,8 @@ const stamp = (): Scene => {
       const x = W * 0.7, y = H * 0.77
       if (s < 1) { s = calm() ? 1 : Math.min(1, s + d * 3.4); if (s >= 1 && !calm()) { hit.v = -4; for (let i = 0; i < 34; i++) { const a = rand(TAU), v = rand(230, 70); b.add({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, l: rand(1.3, 0.6), r: rand(4, 1.6), q: rand(TAU) }) } } }
       const q = hit.step(d), z = s < 1 ? mix(2.6, 1, s ** 3) : 1
-      front.save(); front.globalAlpha = s * s; front.translate(x, y); front.rotate(-0.24); front.scale(z, z); front.fillStyle = 'rgb(255 244 238/.94)'; front.strokeStyle = '#C2452F'; front.lineWidth = 3.5; front.beginPath(); front.arc(0, 0, 28, 0, TAU); front.fill(); front.stroke()
-      front.fillStyle = '#C2452F'; front.font = `800 18px ${FONT}`; front.textAlign = 'center'; front.fillText('완독', 0, 6.5); front.restore()
+      front.save(); front.globalAlpha = s * s; front.translate(x, y); front.rotate(-0.24); front.scale(z, z); front.fillStyle = 'rgb(247 243 234/.95)'; front.strokeStyle = '#3A362F'; front.lineWidth = 3.5; front.beginPath(); front.arc(0, 0, 28, 0, TAU); front.fill(); front.stroke()
+      front.fillStyle = '#3A362F'; front.font = `800 18px ${FONT}`; front.textAlign = 'center'; front.fillText('완독', 0, 6.5); front.restore()
       front.fillStyle = gold; b.step(front, d, 300, (p, k) => { front.save(); front.globalAlpha = 1 - k * k; front.translate(p.x, p.y); front.rotate(p.q + k * 9); front.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); front.restore() })
       return `translateY(${(1 - q) * H * 0.5}px) scale(${2 - q}, ${q})`
     },
