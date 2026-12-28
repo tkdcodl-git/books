@@ -7,7 +7,7 @@ export function Text({ children }: { children: string }) {
   return (
     <div className="space-y-1.5 text-[15px] leading-7 break-words">
       {children.split('\n').map((line, i) => {
-        const head = /^\s*#{1,6}\s+(.+)$/.exec(line), item = /^(\s*)(?:[-*•]|(\d+[.)]))\s+(.+)$/.exec(line)
+        const head = /^\s*(?:#{1,6}\s+|[■▸]\s*)(.+)$/.exec(line), item = /^(\s*)(?:[-*•]|(\d+[.)]))\s+(.+)$/.exec(line)
         if (!line.trim()) return null
         if (head) return <p key={i} className="pt-3 text-[13px] leading-5 font-bold text-up first:pt-0">{bold(head[1])}</p>
         if (item) return <p key={i} className={cn('flex gap-2', item[1].length > 1 && 'pl-4')}><span className="shrink-0 text-dim">{item[2] ?? '•'}</span><span className="min-w-0">{bold(item[3])}</span></p>

@@ -12,7 +12,7 @@ import type { BookForm } from './BookFields'
 import { Hits } from './Hits'
 import { FoundList, Rows, useFound } from './Library'
 
-const BOX = 'search-box'
+export const BOX = 'search-box'
 /** 검색 화면으로 가면서 키보드를 연다. 누르거나 민 손짓 안에서 불러야 한다 */
 export const goSearch = () => withKeyboard(BOX, () => goNow('#/search'))
 /** 책을 보고 돌아와도 검색어가 남는다 */

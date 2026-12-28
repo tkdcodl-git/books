@@ -10,6 +10,8 @@ const lean = (e: PointerEvent) => {
   now.style.setProperty('--x', `${x * 100}%`); now.style.setProperty('--y', `${y * 100}%`)
 }
 const free = () => { if (!now) return; now.style.transform = ''; delete now.dataset.lit; now = null }
+/** 화면을 밀기 시작하면 표지를 놓아준다 */
+export const untilt = free
 export function startTilt() {
   addEventListener('pointerdown', (e) => {
     free()

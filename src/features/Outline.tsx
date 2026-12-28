@@ -9,7 +9,7 @@ import { DRAFT, say } from '@/data/client'
 import { applySummaries, deleteNote, loadOutline, readChapter, saveWhole, writeSummary } from '@/data/outline'
 import { cheer, land } from '@/lib/cheer'
 import { cn } from '@/lib/cn'
-import { toMarkdown } from '@/lib/match'
+import { signs, toMarkdown, toPlain } from '@/lib/match'
 import { requestText } from '@/lib/request'
 import { saveFile } from '@/lib/save'
 import { useSaving } from '@/lib/saving'
@@ -32,8 +32,8 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
 
   const { chapters, unsorted } = data, units = chapters.filter((c) => c.level === 2), full = chapters.filter((c) => c.summary).length
   const patch = (c: Chapter) => { if (c.summary && !chapters.find((x) => x.id === c.id)?.summary) setTimeout(() => cheer(c.id), 60); setData((d) => (d && d !== 'error' ? { ...d, chapters: d.chapters.map((x) => (x.id === c.id ? c : x)) } : d)) }
-  const markdown = () => toMarkdown({ ...book, one_line_summary: data.oneLine, key_points: data.points }, chapters, unsorted.map((u) => u.content))
-  const download = () => saveFile(`${book.title.slice(0, 60)}.md`, markdown(), 'text/markdown')
+  const pack = (to: typeof toPlain) => to({ ...book, one_line_summary: data.oneLine, key_points: data.points }, chapters, unsorted.map((u) => u.content))
+  const download = () => saveFile(`${book.title.slice(0, 60)}.md`, pack(toMarkdown), 'text/markdown')
   const show = (s: typeof sheet) => { setOpen(null); setWrite(false); setSheet(s) }   // 쓰던 글은 닫히면서 저장된다
   const has = full > 0 || unsorted.length > 0 || !!data.oneLine || data.points.length > 0
   return (
@@ -51,7 +51,7 @@ export function OutlineTab({ book, first, about, raw, onRaw }: { book: Book; /**
       <Card>
         {!chapters.length ? (raw?.trim() ? <Empty icon={ListTree} title="목차를 장별로 나눠 주세요" action={<Button small kind="primary" onClick={() => show('toc')}>장 목록 만들기</Button>}>나눈 결과를 확인하고 저장하면 장마다 요약을 쓸 수 있어요.</Empty> : <Empty icon={ListTree} title="목차가 없어요" action={<Button small kind="primary" onClick={() => show('toc')}>목차 붙여넣기</Button>}>서점이나 책의 목차를 복사해 붙여넣으세요.</Empty>) : (
           <>
-            <Title action={<div className="flex gap-1">{has && <><IconButton icon={Copy} label="Markdown 복사" onClick={() => copy(markdown(), 'Markdown으로 복사했어요')} /><IconButton icon={Download} label="Markdown 내려받기" onClick={download} /></>}<IconButton icon={Pencil} label="장 목록 편집" onClick={() => show('toc')} /></div>}>목차 <span className="ml-1 text-xs font-semibold text-dim">요약 {units.filter((c) => c.summary).length}/{units.length}장</span></Title>
+            <Title action={<div className="flex gap-1">{has && <><IconButton icon={Copy} label="요약 복사" onClick={() => copy(pack(toPlain), '요약을 복사했어요')} /><IconButton icon={Download} label="Markdown 내려받기" onClick={download} /></>}<IconButton icon={Pencil} label="장 목록 편집" onClick={() => show('toc')} /></div>}>목차 <span className="ml-1 text-xs font-semibold text-dim">요약 {units.filter((c) => c.summary).length}/{units.length}장</span></Title>
             <ul>{chapters.map((c) => (
               <li key={c.id} data-ch={c.id} ref={c.id === first ? reveal : undefined} className={cn('border-t first:border-t-0', c.level === 1 && 'border-t-0 pt-3 first:pt-0')}>
                 <button type="button" aria-expanded={open === c.id} onClick={() => { setOpen(open === c.id ? null : c.id); setWrite(!c.summary || hasDraft(c.id)) }} className={cn('flex min-h-12 w-full items-center gap-2.5 py-2.5 text-left', c.level === 3 && 'pl-6')}>
@@ -84,8 +84,8 @@ const NOTE = { idle: '자동으로 저장돼요', wait: '저장 중…', saved: 
 
 function Writer({ chapter, onSaved, onDone }: { chapter: Chapter; onSaved: (c: Chapter) => void; onDone?: () => void }) {
   const first = useRef(readDraft(chapter.id)).current
-  const [text, setText] = useState(first?.text ?? chapter.summary ?? ''), [note, setNote] = useState<keyof typeof NOTE>(first ? 'wait' : 'idle')
-  const live = useRef({ text, saved: chapter.summary ?? '', chapter: first ? { ...chapter, updated_at: first.base } : chapter, timer: 0, busy: false, on: true }), done = useRef(onSaved)
+  const [text, setText] = useState(first?.text ?? signs(chapter.summary ?? '')), [note, setNote] = useState<keyof typeof NOTE>(first ? 'wait' : 'idle')
+  const live = useRef({ text, saved: signs(chapter.summary ?? ''), chapter: first ? { ...chapter, updated_at: first.base } : chapter, timer: 0, busy: false, on: true }), done = useRef(onSaved)
   done.current = onSaved
   const push = useCallback(async () => {
     const s = live.current
@@ -115,7 +115,7 @@ function Writer({ chapter, onSaved, onDone }: { chapter: Chapter; onSaved: (c: C
     try {
       const c = await readChapter(s.chapter.id)
       if (!c) { toast('지워진 장이에요. 글을 복사해 두세요.'); return }
-      s.chapter = c; s.saved = c.summary ?? ''
+      s.chapter = c; s.saved = signs(c.summary ?? '')
       if (mine) { setNote('wait'); void push() } else { s.text = s.saved; setText(s.saved); keep(c.id, null); setNote('idle'); done.current(c) }
     } catch (e) { toast(say(e, '불러오지 못했어요. 다시 시도해 주세요.')) }
   }

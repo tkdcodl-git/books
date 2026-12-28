@@ -7,7 +7,7 @@ import { Area, Button, Chips, Problem, Select } from '@/components/ui'
 import { say } from '@/data/client'
 import { applySummaries, type Apply } from '@/data/outline'
 import { cn } from '@/lib/cn'
-import { splitSummary } from '@/lib/match'
+import { signs, splitSummary } from '@/lib/match'
 import { useSaving } from '@/lib/saving'
 import type { Outline } from '@/lib/types'
 
@@ -29,9 +29,9 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
     const s = splitSummary(raw, chapters)
     if (!s.matched.length && !s.leftovers.length && !s.oneLine && !s.points.length) { setErr(s.none ? '답이 모두 "자료 없음"이에요. 요청문을 다시 복사해 물어보세요.' : '요약을 붙여넣어 주세요.'); return }
     // 이미 들어 있는 글과 책 제목 줄은 '저장하지 않기' 로 시작한다(보고 바꿀 수 있다)
-    const known = [...chapters.map((c) => c.summary ?? ''), ...outline.unsorted.map((u) => u.content)]
-    const skip = (t: string) => known.some((k) => k.includes(t)) || (t.split('\n').filter((l) => l.trim()).length <= 2 && t.split('\n')[0].replace(/^#+\s*/, '').trim() === title)
-    setPieces([...s.matched.map((m) => ({ text: m.text, to: byId.get(m.id)!.summary?.includes(m.text) ? SKIP : m.id })), ...s.leftovers.map((text) => ({ text, to: skip(text) ? SKIP : NONE }))])
+    const known = [...chapters.map((c) => signs(c.summary ?? '')), ...outline.unsorted.map((u) => signs(u.content))]
+    const skip = (t: string) => known.some((k) => k.includes(t)) || (t.split('\n').filter((l) => l.trim()).length <= 2 && t.split('\n')[0].replace(/^[#■]+\s*/, '').trim() === title)
+    setPieces([...s.matched.map((m) => ({ text: m.text, to: signs(byId.get(m.id)!.summary ?? '').includes(m.text) ? SKIP : m.id })), ...s.leftovers.map((text) => ({ text, to: skip(text) ? SKIP : NONE }))])
     setLine(s.oneLine); setPoints(s.points); setNone(s.none); setWhole((s.oneLine && outline.oneLine) || (s.points.length && outline.points.length) ? 'keep' : 'use'); setErr('')
   }
   const save = async () => {
@@ -58,7 +58,7 @@ export function PasteSummary({ open, book, title, outline, onClose, onSaved }: {
   const lost = pieces?.filter((p) => p.to === NONE).length ?? 0
   return (
     <Sheet open={open} onClose={onClose} locked={!!busy} title="요약 붙여넣기" footer={pieces ? <><Button onClick={() => setPieces(null)} disabled={!!busy}>뒤로</Button><Button kind="primary" busy={busy} onClick={save}>저장</Button></> : <><Button onClick={onClose}>취소</Button><Button kind="primary" disabled={!raw.trim()} onClick={split}>장별로 나누기</Button></>}>
-      {!pieces ? <div className="space-y-3"><Area label="요약 전체" rows={14} value={raw} onChange={(e) => { setRaw(e.target.value); setErr('') }} placeholder={`## ${chapters.find((c) => c.level === 2)?.title ?? '1장'}\n요약…`} /><Problem>{err}</Problem></div> : (
+      {!pieces ? <div className="space-y-3"><Area label="요약 전체" rows={14} value={raw} onChange={(e) => { setRaw(e.target.value); setErr('') }} placeholder={`■ ${chapters.find((c) => c.level === 2)?.title ?? '1장'}\n요약…`} /><Problem>{err}</Problem></div> : (
         <div>
           <p className="text-[13px] font-semibold"><span className="text-up">장 {new Set(pieces.map((p) => p.to).filter((t) => t !== NONE && t !== SKIP)).size}개</span>{lost > 0 && <span className="text-gold"> · 미분류 {lost}개</span>}{none > 0 && <span className="text-dim"> · 자료 없음 {none}개</span>}</p>
           <div className="mt-3 flex items-center gap-2"><span className="text-xs text-dim">작성 방식</span><Chips label="작성 방식" value={source} options={[['ai', 'AI 요약'], ['paste', '그 밖의 글']] as const} onChange={setSource} /></div>
