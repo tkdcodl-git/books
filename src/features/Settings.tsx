@@ -7,14 +7,13 @@ import { Button, Card, Chips, Problem, Source, Title } from '@/components/ui'
 import { makeBackup, readBackup, restore, type Backup } from '@/data/backup'
 import { db, say, setKey } from '@/data/client'
 import { useBooks } from '@/data/store'
-import { look, LOOKS, wear } from '@/lib/look'
 import { saveFile } from '@/lib/save'
 
 const LAST = 'books.backupAt'
 const day = (iso: string | Date) => { const d = new Date(iso); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}` }
 
 export function Settings() {
-  const [busy, setBusy] = useState(false), [skin, setSkin] = useState(look)
+  const [busy, setBusy] = useState(false)
   const lock = async () => {
     if (!(await ask('이 기기를 잠글까요?', '저장한 책은 그대로 있어요. 다시 열 때 비밀번호가 필요해요.', '잠그기'))) return
     setBusy(true)
@@ -24,10 +23,6 @@ export function Settings() {
   }
   return (
     <div className="space-y-4">
-      <Card><Title>화면 색</Title><div role="radiogroup" aria-label="화면 색" className="grid grid-cols-4 gap-2 min-[769px]:grid-cols-7">{LOOKS.map(([id, name]) => (
-        <button key={id} type="button" role="radio" aria-checked={skin === id} onClick={() => { wear(id); setSkin(id) }} className="press flex flex-col items-center gap-1.5 rounded-field py-2 text-[13px] font-semibold text-dim aria-checked:bg-white/[.06] aria-checked:text-fg">
-          <i data-look={id} aria-hidden className="flex size-11 items-center justify-center gap-[3px] rounded-full border border-line bg-bg"><i className="h-5 w-2 rounded-[2px] bg-up" /><i className="h-4 w-1.5 rounded-[2px] bg-blue" /><i className="h-[18px] w-1.5 rounded-[2px] bg-gold" /></i>{name}
-        </button>))}</div></Card>
       <BackupCard />
       <Card><Title>이 기기</Title><p className="mb-4 text-[13px] leading-5 text-dim">이 기기는 비밀번호 없이 열려 있어요. 기기를 넘기거나 함께 쓰는 기기라면 잠가 두세요.</p><Button small busy={busy} onClick={lock}>이 기기 잠그기</Button></Card>
       <BookArt className="mx-auto w-52" /><Source /><p className="text-center text-xs text-dim">독서관리 {__APP_VERSION__}</p>

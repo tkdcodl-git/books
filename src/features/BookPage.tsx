@@ -15,7 +15,7 @@ import { BookFields, bookOf, formOf, type BookForm } from './BookFields'
 import { OutlineTab } from './Outline'
 import { ReadingSheet } from './ReadingSheet'
 
-const TABS = [['about', '책소개'], ['toc', '목차·요약'], ['log', '독서 이력']] as const
+const TABS = [['toc', '목차·요약'], ['log', '독서 이력']] as const
 
 /** 읽는 상태에 맞는 표지의 몸짓 */
 function sceneOf(list: Reading[] = []): SceneId | null {
@@ -27,7 +27,7 @@ function sceneOf(list: Reading[] = []): SceneId | null {
 }
 export function BookPage({ id, at }: { id: string; at?: string }) {
   const { state, books, load, deleteBook, readings, saveReading } = useBooks(), book = books.find((b) => b.id === id)
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>(at === 'log' ? 'log' : at ? 'toc' : 'about')
+  const [tab, setTab] = useState<(typeof TABS)[number][0]>(at === 'log' ? 'log' : 'toc')
   const [text, setText] = useState<BookText | 'error' | null>(null), [edit, setEdit] = useState(false)
   const fetchText = useCallback(() => { let on = true; setText(null); loadText(id).then((t) => on && setText(t), (e) => { console.error(e); if (on) setText('error') }); return () => { on = false } }, [id])
   const have = !!book
@@ -62,8 +62,10 @@ export function BookPage({ id, at }: { id: string; at?: string }) {
         </div>
       </div>
       <Chips label="책 상세" value={tab} options={TABS} onChange={setTab} />
-      {tab === 'about' && <Card>{ready((t) => t.description ? <p className="text-[15px] leading-7 whitespace-pre-line">{t.description}</p> : <Empty title="책소개가 없어요" action={<Button small onClick={() => setEdit(true)}>책소개 입력</Button>} />)}</Card>}
-      {tab === 'toc' && ready((t) => <OutlineTab book={book} first={at} about={t.description} raw={t.toc_raw} onRaw={(toc_raw) => setText({ ...t, toc_raw: toc_raw.trim() ? toc_raw : null })} />)}
+      {tab === 'toc' && ready((t) => <>
+        <OutlineTab book={book} first={at} about={t.description} raw={t.toc_raw} onRaw={(toc_raw) => setText({ ...t, toc_raw: toc_raw.trim() ? toc_raw : null })} />
+        <Card><Title>책소개</Title>{t.description ? <p className="text-[15px] leading-7 whitespace-pre-line">{t.description}</p> : <Empty title="책소개가 없어요" action={<Button small onClick={() => setEdit(true)}>책소개 입력</Button>} />}</Card>
+      </>)}
       {tab === 'log' && <Log book={book} />}
       {book.source_url && <Source href={book.source_url} />}
       {text && text !== 'error' && <EditBook open={edit} book={book} text={text} onClose={() => setEdit(false)} onSaved={setText} />}
